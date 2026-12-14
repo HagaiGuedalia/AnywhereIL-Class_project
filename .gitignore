@@ -1,1 +1,15 @@
+# Secrets
 .env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Node / IDE / OS
+node_modules/
+.DS_Store
+.vscode/
+.idea/

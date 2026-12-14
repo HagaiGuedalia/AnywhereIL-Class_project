@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anywhere in Israel</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 680px; margin: 40px auto; padding: 0 16px; background: #f8fafc; color: #0f172a; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    button { padding: 10px 16px; border-radius: 8px; border: 0; background: #2563eb; color: #fff; cursor: pointer; margin-left: 8px; }
+    button.secondary { background: #0f172a; }
+    input { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; margin-left: 8px; }
+    pre { background: #f1f5f9; padding: 12px; border-radius: 8px; overflow-x: auto; direction: ltr; text-align: left; }
+  </style>
+</head>
+<body>
+  <h1>Anywhere in Israel</h1>
+  <p>חיבור בין אורחים למשפחות מארחות לשבתות וחגים.</p>
+
+  <div class="card">
+    <button onclick="alert('שלב הבא: טופס אורח')">אני מחפש/ת אירוח</button>
+    <button class="secondary" onclick="alert('שלב הבא: טופס מארח')">אנחנו רוצים לארח</button>
+  </div>
+
+  <div class="card">
+    <h3>בדיקת תשתית שלב ג1 (Backend + Supabase)</h3>
+    <input id="name" placeholder="השם שלך" />
+    <input id="note" placeholder="הערה קצרה" value="בדיקה ראשונה" />
+    <button onclick="sendCheck()">שלח ל-DB</button>
+    <button class="secondary" onclick="loadChecks()">רענן רשומות</button>
+    <pre id="output">טוען סטטוס Backend...</pre>
+  </div>
+
+  <script>
+    const API = "http://localhost:8000";
+    const out = document.getElementById("output");
+
+    async function loadChecks() {
+      const res = await fetch(`${API}/checks`);
+      out.textContent = JSON.stringify(await res.json(), null, 2);
+    }
+
+    async function sendCheck() {
+      const member_name = document.getElementById("name").value.trim() || "Guest";
+      const note = document.getElementById("note").value.trim() || "Stage C1 check";
+      const res = await fetch(`${API}/checks`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ member_name, note }),
+      });
+      out.textContent = JSON.stringify(await res.json(), null, 2);
+    }
+
+    fetch(`${API}/health`)
+      .then(r => r.json())
+      .then(d => out.textContent = "Backend מחובר:\n" + JSON.stringify(d, null, 2))
+      .catch(() => out.textContent = "לא מצליח להתחבר ל-Backend בפורט 8000");
+  </script>
+</body>
+</html>
