@@ -1,0 +1,74 @@
+import os
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from supabase import Client, create_client
+
+load_dotenv()
+
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+
+app = FastAPI(title="Anywhere in Israel API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def get_supabase() -> Client:
+    if not SUPABASE_URL or not SUPABASE_KEY:
+        raise HTTPException(
+            status_code=500,
+            detail="Missing SUPABASE_URL or SUPABASE_KEY in .env",
+        )
+    return create_client(SUPABASE_URL, SUPABASE_KEY)
+
+
+class CheckItem(BaseModel):
+    member_name: str
+    note: str = "Stage C1 check"
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok", "service": "anywhere-in-israel-backend"}
+
+
+@app.get("/checks")
+def list_checks():
+    try:
+        supabase = get_supabase()
+        res = (
+            supabase.table("infra_checks")
+            .select("*")
+            .order("id", desc=True)
+            .limit(20)
+            .execute()
+        )
+        return {"rows": res.data}
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=500, detail="Database read failed")
+
+
+@app.post("/checks")
+def create_check(item: CheckItem):
+    try:
+        supabase = get_supabase()
+        res = (
+            supabase.table("infra_checks")
+            .insert({"member_name": item.member_name, "note": item.note})
+            .execute()
+        )
+        return {"inserted": res.data}
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=500, detail="Database write failed")

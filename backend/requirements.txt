@@ -1,0 +1,4 @@
+fastapi
+uvicorn
+supabase>=2.34.1
+python-dotenv
