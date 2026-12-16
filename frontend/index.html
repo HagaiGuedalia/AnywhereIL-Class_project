@@ -28,12 +28,32 @@
     <input id="note" placeholder="הערה קצרה" value="בדיקה ראשונה" />
     <button onclick="sendCheck()">שלח ל-DB</button>
     <button class="secondary" onclick="loadChecks()">רענן רשומות</button>
+    <button id="countButton" onclick="countChecks()">ספור רשומות</button>
+    <div role="status" id="countResult"></div>
     <pre id="output">טוען סטטוס Backend...</pre>
   </div>
 
   <script>
     const API = "http://localhost:8000";
     const out = document.getElementById("output");
+
+    async function countChecks() {
+      const button = document.getElementById("countButton");
+      const status = document.getElementById("countResult");
+      button.disabled = true;
+      status.textContent = "סופר רשומות…";
+      try {
+        const res = await fetch(API + "/checks/count", { cache: "no-store" });
+        if (!res.ok) throw new Error("Count failed");
+        const { count } = await res.json();
+        if (!Number.isSafeInteger(count) || count < 0) throw new Error("Invalid count");
+        status.textContent = "מספר הרשומות הכולל: " + count;
+      } catch {
+        status.textContent = "לא ניתן לספור רשומות כרגע. נסו שוב.";
+      } finally {
+        button.disabled = false;
+      }
+    }
 
     async function loadChecks() {
       const res = await fetch(`${API}/checks`);
