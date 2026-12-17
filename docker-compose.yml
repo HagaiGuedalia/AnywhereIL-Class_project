@@ -3,7 +3,7 @@ services:
     build: ./backend
     container_name: aii-backend
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     env_file:
       - .env
     volumes:
@@ -14,7 +14,7 @@ services:
     build: ./frontend
     container_name: aii-frontend
     ports:
-      - "3000:80"
+      - "127.0.0.1:3000:80"
     volumes:
       - ./frontend/index.html:/usr/share/nginx/html/index.html:ro
     depends_on:
