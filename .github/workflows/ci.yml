@@ -25,7 +25,7 @@ jobs:
         run: docker compose build
 
       - name: Run unit tests
-        run: docker compose run --rm --no-deps -T backend python -m unittest -v test_count
+        run: docker compose run --rm --no-deps -T backend python -m unittest discover -v -p "test_*.py"
 
       - name: Start application
         run: docker compose up -d --no-build
