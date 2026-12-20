@@ -4,6 +4,8 @@
 
 20.12.2026: לאחר שילוב בדיקות התשתית וההרשמה עברו **28 בדיקות Python**. בנוסף עברו **14 בדיקות Playwright** מול Chrome מקומי בפרופיל נפרד, וגם מול Chromium בקונטיינר מבודד ללא רשת. בדיקות PostgreSQL 17 לסכמה, הרשאות ובידוד בעלות עברו עם fixtures סינתטיים. בדיקות אלה מכסות רכיבים שונים ואינן 42 בדיקות מערכת חיות.
 
+גם [הרצת GitHub Actions של PR 10](https://github.com/HagaiGuedalia/AnywhereIL-Class_project/actions/runs/50635736360) עברה: `backend-tests` ב־26 שניות, `guest-schema` ב־16 שניות ו־`guest-browser` ב־45 שניות. זו ראיה ל־commit שנבדק באותה הרצה; שינויים נוספים מקבלים הרצת CI חדשה.
+
 הוראות ותרחישים עם צעדים ותוצאות צפויות: [בדיקות דפדפן](tests/browser/TEST_CASES.md). בדיקות API: `backend/test_guests.py`. בדיקות מסד: `database/tests/guest_registration.sql`. ה־CI מריץ כעת שלושה jobs: שרת ו־smoke, סכמה מקומית ודפדפן עם API ואימות מדומים. יש לבדוק את תוצאת הרצת ה־PR הנוכחי בנפרד.
 
 הרצה ללא סודות משורש הפרויקט:
