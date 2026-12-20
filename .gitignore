@@ -10,6 +10,8 @@ __pycache__/
 
 # Node / IDE / OS
 node_modules/
+test-results/
+playwright-report/
 .DS_Store
 .vscode/
 .idea/
