@@ -44,6 +44,8 @@ docker compose -f compose.development.yml -p anywhereil-full up -d --build --wai
 
 ענף המימוש: `feature/194-full-system`; פותח ב־worktree נפרד `C:\Projects\AnywhereIL-full-system` מעל `origin/main` לאחר PR 13. העותקים הקודמים נשמרים. קוד נשמר ב־Git ומוגש ב־PR לסקירת הצוות; אין מיזוג או אישור בשם אדם אחר. מצב ה־PR וה־CI מתועד ב־[דוח ההתקדמות](PROGRESS_REPORT.md).
 
+פורסם [PR14](https://github.com/HagaiGuedalia/AnywhereIL-Class_project/pull/14) ובוקשה סקירת חגי. העותק הראשי ב־`C:\Projects\AnywhereIL-Class_project` סונכרן לענף המקומי `work/194-local-system`. סיפור194 פעיל עם קישור וראיות. Test Plans מציג מגבלת רישוי לחשבון הנוכחי; תרחישי Design לייבוא הוכנו ללא שינוי רישוי או המצאת תוצאות ידניות.
+
 המימוש בסבב זה בוצע בסיוע סוכני Codex לפי בקשת טוביה. [חלוקת הצוות](TEAM_WORK_PLAN.md) היא אחריות מוצעת להשלמה, אימות וסקירה, ולא ייחוס כוזב של כתיבת הקוד לחברי צוות אחרים. שיוכים, שעות ו־Story Points ב־Azure אינם משתנים על סמך תוכנית זו.
 
 ## קבצים להמשך עבודה
