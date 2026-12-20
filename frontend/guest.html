@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>הרשמת אורחים | Anywhere in Israel</title>
+  <style>
+    body { font-family: system-ui,sans-serif; max-width: 620px; margin: 32px auto; padding: 0 16px; background: #f8fafc; color: #0f172a; }
+    main { background: white; padding: 24px; border: 1px solid #cbd5e1; border-radius: 12px; }
+    label { display: block; margin: 16px 0; } input,select,textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 6px; padding: 10px; font: inherit; }
+    button { padding: 12px 18px; font: inherit; background: #2563eb; color: white; border: 0; border-radius: 6px; cursor: pointer; margin: 8px 0; }
+    button:disabled { opacity: .6; cursor: wait; } [hidden] { display: none !important; }
+    #status { white-space: pre-line; } a { color: #1d4ed8; } :focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
+  </style>
+  <script src="guest.js" defer></script>
+</head>
+<body>
+  <main>
+    <a href="/">חזרה לדף הבית</a>
+    <h1>הרשמת אורחים</h1>
+    <p>התחברו כדי לשמור פרופיל אורח. שדות המסומנים בכוכבית הם חובה.</p>
+    <p id="status" role="status" aria-live="polite">בודק זמינות הרשמה…</p>
+    <button id="login" type="button" hidden>התחברות עם Google</button>
+    <button id="retry" type="button" hidden>נסו שוב</button>
+    <button id="logout" type="button" hidden>התנתקות</button>
+    <form id="profileForm" hidden>
+      <fieldset id="profileFields">
+        <legend>פרטי אורח</legend>
+        <label>שם מלא *<input name="full_name" required maxlength="120" autocomplete="name" /></label>
+        <label>טלפון *<input name="phone" type="tel" required maxlength="40" autocomplete="tel" dir="ltr" /></label>
+        <label>מוסד *<select id="institution" name="institution_id" required><option value="">בחרו מוסד</option></select></label>
+        <button id="moreInstitutions" type="button" hidden>טענו מוסדות נוספים</button>
+        <p>הפרטים הבאים אופציונליים. שתפו רק מידע שנוח לכם למסור לצורך אירוח.</p>
+        <label>מגדר<input name="gender" maxlength="80" /></label>
+        <label>אורח חיים דתי<input name="religious_observance" maxlength="200" /></label>
+        <label>אלרגיות<textarea name="allergies" maxlength="1000"></textarea></label>
+        <label>קצת עליי<textarea name="about_me" maxlength="2000"></textarea></label>
+        <button id="submitProfile" type="submit" disabled>שמירת פרופיל</button>
+      </fieldset>
+    </form>
+  </main>
+</body>
+</html>
