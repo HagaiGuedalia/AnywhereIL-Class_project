@@ -1,5 +1,9 @@
 # Anywhere in Israel
 
+- [דוח התקדמות מפורט ושמירת העבודה](PROGRESS_REPORT.md)
+- [חלוקת עבודה מלאה ושוויונית לצוות](TEAM_WORK_PLAN.md)
+- [הקשר הפרויקט](PROJECT_CONTEXT.md) · [בדיקות](TESTING.md) · [תמונת Backlog](docs/BACKLOG_SNAPSHOT.md)
+
 ## Structure
 - `frontend/` – Web UI (Nginx)
 - `backend/` – API server (Python / FastAPI + Supabase)
