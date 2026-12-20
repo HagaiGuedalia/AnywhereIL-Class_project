@@ -1,0 +1,49 @@
+﻿ID,Work Item Type,Title,Test Step,Step Action,Step Expected,Area Path,Assigned To,State
+,Test Case,"AB#213 - Sign in, return and revoke session",1,Precondition and synthetic test data: Development app; fresh synthetic guest; current password known.,Isolated fixtures ready; no real user data,Anywhere_in_Israel,,Design
+,Test Case,"AB#213 - Sign in, return and revoke session",2,Open protected Requests while signed out,Sign-in page preserves return destination,Anywhere_in_Israel,,Design
+,Test Case,"AB#213 - Sign in, return and revoke session",3,"Enter incorrect password, then the correct synthetic password",First attempt rejected; correct attempt returns to Requests,Anywhere_in_Israel,,Design
+,Test Case,"AB#213 - Sign in, return and revoke session",4,"Sign out, reload and request /api/profile",Protected API returns401; session is revoked,Anywhere_in_Israel,,Design
+,Test Case,AB#217 - Register guest and persist institution,1,Precondition and synthetic test data: DEMO_MODE development; active synthetic institution1; unique example.test email.,Isolated fixtures ready; no real user data,Anywhere_in_Israel,,Design
+,Test Case,AB#217 - Register guest and persist institution,2,Open guest sign-up and leave phone/institution/consent empty,Form prevents registration and identifies required fields,Anywhere_in_Israel,,Design
+,Test Case,AB#217 - Register guest and persist institution,3,"Enter name, valid phone, institution1, unique email,10+ character password and consent",Account created as guest; never admin,Anywhere_in_Israel,,Design
+,Test Case,AB#217 - Register guest and persist institution,4,Reload Profile,"Saved name, phone and institution persist",Anywhere_in_Israel,,Design
+,Test Case,AB#221 - Approve a host application,1,Precondition and synthetic test data: Fresh synthetic host and separate synthetic admin session.,Isolated fixtures ready; no real user data,Anywhere_in_Israel,,Design
+,Test Case,AB#221 - Approve a host application,2,"Register host with family name, phone and supported city",Application is pending; admin notification exists,Anywhere_in_Israel,,Design
+,Test Case,AB#221 - Approve a host application,3,Try to fetch matches while pending,Server returns403,Anywhere_in_Israel,,Design
+,Test Case,AB#221 - Approve a host application,4,Admin approves; host refreshes Matches,Approved host can view eligible requests,Anywhere_in_Israel,,Design
+,Test Case,AB#194 - Submit request with meals and multiple cities,1,Precondition and synthetic test data: Authenticated synthetic guest; future Friday or holiday from calendar.,Isolated fixtures ready; no real user data,Anywhere_in_Israel,,Design
+,Test Case,AB#194 - Submit request with meals and multiple cities,2,"Choose two cities, two guests, meals and sleeping",All selected requirements are visible before submission,Anywhere_in_Israel,,Design
+,Test Case,AB#194 - Submit request with meals and multiple cities,3,Submit once and reload Requests,One request persists; Friday normalizes to Saturday,Anywhere_in_Israel,,Design
+,Test Case,AB#194 - Submit request with meals and multiple cities,4,Inspect matching host view,Saved meals and sleeping needs appear without private contacts,Anywhere_in_Israel,,Design
+,Test Case,AB#227 - Enforce capacity under concurrent acceptance,1,"Precondition and synthetic test data: Two synthetic guests, approved host capacity2, same canonical Saturday.",Isolated fixtures ready; no real user data,Anywhere_in_Israel,,Design
+,Test Case,AB#227 - Enforce capacity under concurrent acceptance,2,Each guest creates a two-person request for the host city,Both requests initially qualify independently,Anywhere_in_Israel,,Design
+,Test Case,AB#227 - Enforce capacity under concurrent acceptance,3,Submit concurrent acceptance operations for both requests,Exactly one succeeds; the other is rejected without overbooking,Anywhere_in_Israel,,Design
+,Test Case,AB#227 - Enforce capacity under concurrent acceptance,4,Reload Schedule and guest Requests,Only the accepted request is scheduled; both sides agree,Anywhere_in_Israel,,Design
+,Test Case,AB#230 - Accept one multi-city request and release contacts,1,Precondition and synthetic test data: Synthetic multi-city request and approved matching host; separate guest session.,Isolated fixtures ready; no real user data,Anywhere_in_Israel,,Design
+,Test Case,AB#230 - Accept one multi-city request and release contacts,2,Read request before acceptance,No unauthorized phone/email/address is exposed,Anywhere_in_Israel,,Design
+,Test Case,AB#230 - Accept one multi-city request and release contacts,3,Host accepts request,Request becomes accepted and disappears from all other open matches,Anywhere_in_Israel,,Design
+,Test Case,AB#230 - Accept one multi-city request and release contacts,4,Guest and assigned host reload details,Only the two authorized participants receive each other's contacts,Anywhere_in_Israel,,Design
+,Test Case,AB#228 - Hide for one host only,1,Precondition and synthetic test data: Two approved synthetic hosts in same city and one eligible request.,Isolated fixtures ready; no real user data,Anywhere_in_Israel,,Design
+,Test Case,AB#228 - Hide for one host only,2,First host hides the request and reloads Matches,Request stays hidden for this host,Anywhere_in_Israel,,Design
+,Test Case,AB#228 - Hide for one host only,3,Second host opens Matches,Request remains available to the second host,Anywhere_in_Israel,,Design
+,Test Case,AB#228 - Hide for one host only,4,Guest opens Requests,Request remains open and has not been cancelled,Anywhere_in_Israel,,Design
+,Test Case,AB#200 - Confirm cancellation and release capacity,1,Precondition and synthetic test data: Accepted future synthetic request; guest and host sessions.,Isolated fixtures ready; no real user data,Anywhere_in_Israel,,Design
+,Test Case,AB#200 - Confirm cancellation and release capacity,2,Guest selects Cancel and dismisses confirmation,Request remains accepted,Anywhere_in_Israel,,Design
+,Test Case,AB#200 - Confirm cancellation and release capacity,3,Guest confirms cancellation and reloads,Request is cancelled and unavailable to matching hosts,Anywhere_in_Israel,,Design
+,Test Case,AB#200 - Confirm cancellation and release capacity,4,Host opens Notifications and Matches,Cancellation notification exists; capacity is released,Anywhere_in_Israel,,Design
+,Test Case,AB#202 - Submit feedback only after hosting,1,Precondition and synthetic test data: Synthetic accepted request; test fixture has a past hosting date; participant accounts.,Isolated fixtures ready; no real user data,Anywhere_in_Israel,,Design
+,Test Case,AB#202 - Submit feedback only after hosting,2,Attempt feedback on an unrelated or future request,Server rejects unauthorized/premature feedback,Anywhere_in_Israel,,Design
+,Test Case,AB#202 - Submit feedback only after hosting,3,Participant submits rating1–5 and free text after hosting,Feedback persists and is listed for admin review,Anywhere_in_Israel,,Design
+,Test Case,AB#202 - Submit feedback only after hosting,4,Submit second feedback by same author/request,Duplicate is rejected; original is preserved,Anywhere_in_Israel,,Design
+,Test Case,AB#187 - Export the same filtered request set,1,Precondition and synthetic test data: Synthetic admin; open/accepted requests across at least two cities/dates.,Isolated fixtures ready; no real user data,Anywhere_in_Israel,,Design
+,Test Case,AB#187 - Export the same filtered request set,2,"Apply status, city and date filters in Requests dashboard",Only matching records appear,Anywhere_in_Israel,,Design
+,Test Case,AB#187 - Export the same filtered request set,3,Download CSV without changing filters,"CSV contains exactly the filtered request IDs, with UTF-8 Hebrew",Anywhere_in_Israel,,Design
+,Test Case,AB#187 - Export the same filtered request set,4,Open in target Excel and inspect audit,File opens correctly; export/admin access is logged,Anywhere_in_Israel,,Design
+,Test Case,AB#242 - Handle public and authenticated support,1,"Precondition and synthetic test data: Public browser, synthetic guest and separate admin session.",Isolated fixtures ready; no real user data,Anywhere_in_Israel,,Design
+,Test Case,AB#242 - Handle public and authenticated support,2,Send a public support form with a synthetic contact address,Confirmation and stored ticket are created,Anywhere_in_Israel,,Design
+,Test Case,AB#242 - Handle public and authenticated support,3,Guest sends a separate authenticated ticket; admin replies/resolves,Admin sees both kinds and updates correct ticket,Anywhere_in_Israel,,Design
+,Test Case,AB#242 - Handle public and authenticated support,4,Guest reloads own support view,Reply/status persist; other users' tickets are not visible,Anywhere_in_Israel,,Design
+,Test Case,AB#255 - Export and delete owned account data,1,Precondition and synthetic test data: Fresh synthetic guest with request and photo; password known; never use real user data.,Isolated fixtures ready; no real user data,Anywhere_in_Israel,,Design
+,Test Case,AB#255 - Export and delete owned account data,2,Download personal export and inspect another guest's access,Export contains only owned data; cross-user access denied,Anywhere_in_Israel,,Design
+,Test Case,AB#255 - Export and delete owned account data,3,"Cancel deletion confirmation, then confirm with correct password",Cancellation preserves account; confirmed operation deletes owned active data,Anywhere_in_Israel,,Design
+,Test Case,AB#255 - Export and delete owned account data,4,Reload and use old session from second process,Both return401; owned photo/session/request data are removed; retention in backups remains documented,Anywhere_in_Israel,,Design

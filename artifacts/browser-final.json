@@ -1,0 +1,981 @@
+{
+  "config": {
+    "argv": [
+      "/usr/local/bin/node",
+      "/tests/node_modules/.bin/playwright",
+      "test"
+    ],
+    "configFile": "/tests/playwright.config.cjs",
+    "rootDir": "/tests",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/tests/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "*.spec.cjs"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/tests/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "/tests",
+        "snapshotDir": "/tests",
+        "testIgnore": [],
+        "testMatch": "*.spec.cjs",
+        "timeout": 30000,
+        "use": {
+          "baseURL": "http://fullfrontend",
+          "headless": true,
+          "trace": "off",
+          "screenshot": "off"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "/results/browser-final.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "accessibility.spec.cjs",
+      "file": "accessibility.spec.cjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "21 automated WCAG scan covers public, guest, host and administration screens",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 24357,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "AXE_SERIOUS_FINDINGS=[]\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:31:59.572Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "axe-summary",
+                      "contentType": "application/json",
+                      "body": "WwogIHsKICAgICJyb3V0ZSI6ICJob21lIiwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJyb3V0ZSI6ICJsb2dpbiIsCiAgICAidmlvbGF0aW9ucyI6IFtdCiAgfSwKICB7CiAgICAicm91dGUiOiAicmVnaXN0ZXIvZ3Vlc3QiLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0sCiAgewogICAgInJvdXRlIjogInJlZ2lzdGVyL2hvc3QiLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0sCiAgewogICAgInJvdXRlIjogInRlcm1zIiwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJyb3V0ZSI6ICJwcml2YWN5IiwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJyb3V0ZSI6ICJhY2Nlc3NpYmlsaXR5IiwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJyb3V0ZSI6ICJzdXBwb3J0IiwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJyb3V0ZSI6ICJ1bnN1YnNjcmliZSIsCiAgICAidmlvbGF0aW9ucyI6IFtdCiAgfSwKICB7CiAgICAicm91dGUiOiAiZGFzaGJvYXJkIiwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJyb3V0ZSI6ICJwcm9maWxlIiwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJyb3V0ZSI6ICJuZXctcmVxdWVzdCIsCiAgICAidmlvbGF0aW9ucyI6IFtdCiAgfSwKICB7CiAgICAicm91dGUiOiAicmVxdWVzdHMiLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0sCiAgewogICAgInJvdXRlIjogIm5vdGlmaWNhdGlvbnMiLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0sCiAgewogICAgInJvdXRlIjogInN1cHBvcnQiLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0sCiAgewogICAgInJvdXRlIjogImhvc3RzIiwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJyb3V0ZSI6ICJhc3Npc3RhbnQiLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0sCiAgewogICAgInJvdXRlIjogImZlZWRiYWNrIiwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJyb3V0ZSI6ICJtYXRjaGVzIiwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJyb3V0ZSI6ICJzY2hlZHVsZSIsCiAgICAidmlvbGF0aW9ucyI6IFtdCiAgfSwKICB7CiAgICAicm91dGUiOiAiaW52aXRhdGlvbiIsCiAgICAidmlvbGF0aW9ucyI6IFtdCiAgfSwKICB7CiAgICAicm91dGUiOiAiYWRtaW4vb3ZlcnZpZXciLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0sCiAgewogICAgInJvdXRlIjogImFkbWluL3VzZXJzIiwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJyb3V0ZSI6ICJhZG1pbi9ob3N0cyIsCiAgICAidmlvbGF0aW9ucyI6IFtdCiAgfSwKICB7CiAgICAicm91dGUiOiAiYWRtaW4vaW5zdGl0dXRpb25zIiwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJyb3V0ZSI6ICJhZG1pbi9zdXBwb3J0IiwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJyb3V0ZSI6ICJhZG1pbi9yZXF1ZXN0cyIsCiAgICAidmlvbGF0aW9ucyI6IFtdCiAgfSwKICB7CiAgICAicm91dGUiOiAiYWRtaW4vZmVlZGJhY2siLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0sCiAgewogICAgInJvdXRlIjogImFkbWluL2F1ZGl0IiwKICAgICJ2aW9sYXRpb25zIjogW10KICB9LAogIHsKICAgICJyb3V0ZSI6ICJhZG1pbi9pbnZpdGF0aW9ucyIsCiAgICAidmlvbGF0aW9ucyI6IFtdCiAgfSwKICB7CiAgICAicm91dGUiOiAiYWRtaW4vZGVsaXZlcnkiLAogICAgInZpb2xhdGlvbnMiOiBbXQogIH0KXQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "71bdd6e57fc2d730849f-44c2a8ba3edbe90d76bc",
+          "file": "accessibility.spec.cjs",
+          "line": 5,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "google-disabled.spec.cjs",
+      "file": "google-disabled.spec.cjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "24 disabled Google integration makes no external requests and safely rejects a callback",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 269,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:24.087Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "61fbc366d1dea79c5f86-faa9c896a755685f6468",
+          "file": "google-disabled.spec.cjs",
+          "line": 4,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "quality.spec.cjs",
+      "file": "quality.spec.cjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "22 primary screens render within 3 seconds on a defined emulated mobile 4G profile",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9707,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "MOBILE_4G_SAMPLES=[{\"route\":\"home\",\"ready_ms\":1850},{\"route\":\"register/guest\",\"ready_ms\":1779},{\"route\":\"new-request\",\"ready_ms\":1941},{\"route\":\"profile\",\"ready_ms\":1811},{\"route\":\"matches\",\"ready_ms\":1916}]\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:24.369Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "mobile-4g-samples",
+                      "contentType": "application/json",
+                      "body": "ewogICJwcm9maWxlIjogIjM2MHg4NDQ7MTUwbXMgUlRUOzEuNk1icHMgZG93bjs3NTBLYnBzIHVwOzR4Q1BVO2NhY2hlb2ZmIiwKICAic2FtcGxlcyI6IFsKICAgIHsKICAgICAgInJvdXRlIjogImhvbWUiLAogICAgICAicmVhZHlfbXMiOiAxODUwCiAgICB9LAogICAgewogICAgICAicm91dGUiOiAicmVnaXN0ZXIvZ3Vlc3QiLAogICAgICAicmVhZHlfbXMiOiAxNzc5CiAgICB9LAogICAgewogICAgICAicm91dGUiOiAibmV3LXJlcXVlc3QiLAogICAgICAicmVhZHlfbXMiOiAxOTQxCiAgICB9LAogICAgewogICAgICAicm91dGUiOiAicHJvZmlsZSIsCiAgICAgICJyZWFkeV9tcyI6IDE4MTEKICAgIH0sCiAgICB7CiAgICAgICJyb3V0ZSI6ICJtYXRjaGVzIiwKICAgICAgInJlYWR5X21zIjogMTkxNgogICAgfQogIF0sCiAgImxpbWl0YXRpb25zIjogIkNocm9taXVtIGVtdWxhdGlvbiBvbiBsb2NhbCBzZXJ2ZXIsIG5vdCBwaHlzaWNhbCA0RyBvciBwcm9kdWN0aW9uIgp9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8f9d18a9825ce7fa679c-ca9c428b4305c31abd97",
+          "file": "quality.spec.cjs",
+          "line": 4,
+          "column": 1
+        },
+        {
+          "title": "23 registration controls support keyboard-only traversal and visible focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 320,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:34.081Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8f9d18a9825ce7fa679c-b312e656098d4cf550f4",
+          "file": "quality.spec.cjs",
+          "line": 28,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "security.spec.cjs",
+      "file": "security.spec.cjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "01 unauthenticated boundary and cross-origin changes are rejected",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 176,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:34.416Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "cfc3eb564e624d032b70-605d5cf394a62793125a",
+          "file": "security.spec.cjs",
+          "line": 5,
+          "column": 1
+        },
+        {
+          "title": "02 guest cannot escalate role, read another request or call admin",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 529,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:34.596Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "cfc3eb564e624d032b70-d4c9f9e8b24af72a1632",
+          "file": "security.spec.cjs",
+          "line": 15,
+          "column": 1
+        },
+        {
+          "title": "03 pending host cannot accept or obtain private matches",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 529,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:35.130Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "cfc3eb564e624d032b70-311183435eb4b2ce384c",
+          "file": "security.spec.cjs",
+          "line": 30,
+          "column": 1
+        },
+        {
+          "title": "04 accepted booking capacity and ownership survive independent sessions",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1133,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:35.665Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "cfc3eb564e624d032b70-cc936844addcf4eb3930",
+          "file": "security.spec.cjs",
+          "line": 42,
+          "column": 1
+        },
+        {
+          "title": "05 private map fields and feedback eligibility remain protected",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 690,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:36.802Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "cfc3eb564e624d032b70-3b285489c1e5188b49e0",
+          "file": "security.spec.cjs",
+          "line": 60,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "workflows.spec.cjs",
+      "file": "workflows.spec.cjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "06 public page is Hebrew RTL, usable on a narrow mobile viewport and navigable",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 282,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:37.516Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "306d463450f31e1fc873-176af522021bf85263b3",
+          "file": "workflows.spec.cjs",
+          "line": 8,
+          "column": 1
+        },
+        {
+          "title": "07 real login rejects incorrect password, creates HttpOnly session and revokes logout",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 814,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:37.802Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "306d463450f31e1fc873-a7a46c8f6497395c9aaf",
+          "file": "workflows.spec.cjs",
+          "line": 19,
+          "column": 1
+        },
+        {
+          "title": "08 guest self-registration persists institution and cannot choose admin",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 479,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:38.619Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "306d463450f31e1fc873-760fec05870e99c710d5",
+          "file": "workflows.spec.cjs",
+          "line": 38,
+          "column": 1
+        },
+        {
+          "title": "09 host registration waits for real administrator approval through the UI",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1026,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:39.101Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "306d463450f31e1fc873-daee51a7673705714f50",
+          "file": "workflows.spec.cjs",
+          "line": 53,
+          "column": 1
+        },
+        {
+          "title": "10 profile changes persist across reload and display text safely",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 506,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:40.130Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "306d463450f31e1fc873-5488fc823ae2df498630",
+          "file": "workflows.spec.cjs",
+          "line": 80,
+          "column": 1
+        },
+        {
+          "title": "11 guest creates a real request and cancellation persists after reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 706,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:40.639Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "306d463450f31e1fc873-107384406fa1be555313",
+          "file": "workflows.spec.cjs",
+          "line": 97,
+          "column": 1
+        },
+        {
+          "title": "12 invalid request is explained without creating a partial record",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 324,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:41.348Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "306d463450f31e1fc873-7d1f208f09c8366e5323",
+          "file": "workflows.spec.cjs",
+          "line": 114,
+          "column": 1
+        },
+        {
+          "title": "13 approved host accepts a match and both real accounts see the scheduled booking",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 692,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:41.676Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "306d463450f31e1fc873-ec07240ae57b77b6c7e1",
+          "file": "workflows.spec.cjs",
+          "line": 124,
+          "column": 1
+        },
+        {
+          "title": "14 host hides a match only for that host and hiding survives reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 702,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:42.372Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "306d463450f31e1fc873-39c93ca9e3ba45241712",
+          "file": "workflows.spec.cjs",
+          "line": 138,
+          "column": 1
+        },
+        {
+          "title": "15 notification read state and channel preferences persist without external delivery",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 649,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:43.077Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "306d463450f31e1fc873-7deb1bf2a3bf94eae171",
+          "file": "workflows.spec.cjs",
+          "line": 148,
+          "column": 1
+        },
+        {
+          "title": "16 support ticket travels from guest to administrator reply and back",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 703,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:43.729Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "306d463450f31e1fc873-fafc16b549ba605f5283",
+          "file": "workflows.spec.cjs",
+          "line": 161,
+          "column": 1
+        },
+        {
+          "title": "17 map shows approved city-level hosts and no private contact fields",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 481,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:44.436Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "306d463450f31e1fc873-2bed87b6a8ceffc5ea13",
+          "file": "workflows.spec.cjs",
+          "line": 174,
+          "column": 1
+        },
+        {
+          "title": "18 assistant runs the configured local provider truthfully through actual authenticated API",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 335,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:44.920Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "306d463450f31e1fc873-a1122db75c310c43d7c6",
+          "file": "workflows.spec.cjs",
+          "line": 184,
+          "column": 1
+        },
+        {
+          "title": "19 administrator manages institutions and obtains a scoped CSV report",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 694,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:45.259Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "306d463450f31e1fc873-a90b9ddf5f074f680acb",
+          "file": "workflows.spec.cjs",
+          "line": 197,
+          "column": 1
+        },
+        {
+          "title": "20 account deletion requires password and revokes the browser session",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 685,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-20T15:32:45.955Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "306d463450f31e1fc873-04a79e1f00313579d7e0",
+          "file": "workflows.spec.cjs",
+          "line": 210,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-20T15:31:58.799Z",
+    "duration": 47892.779,
+    "expected": 24,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

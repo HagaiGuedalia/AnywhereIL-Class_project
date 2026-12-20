@@ -1,0 +1,74 @@
+services:
+  fullbackend:
+    build: ./backend
+    command: uvicorn full_main:app --host 0.0.0.0 --port 8000 --workers 2 --no-access-log
+    environment:
+      APP_ENV: development
+      TZ: Asia/Jerusalem
+      APP_DB_PATH: /data/application.db
+      DEMO_MODE: "true"
+      APP_ALLOWED_ORIGINS: http://localhost:3001,http://127.0.0.1:3001,http://fullfrontend
+      AI_PROVIDER: local_model
+    volumes:
+      - full_system_data:/data
+    ports:
+      - "127.0.0.1:8001:8000"
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+  fullbackup:
+    build: ./backend
+    command: python backup_development.py /data/application.db /data/backups --daily
+    environment:
+      APP_ENV: development
+      TZ: Asia/Jerusalem
+    volumes:
+      - full_system_data:/data
+    depends_on:
+      fullbackend:
+        condition: service_healthy
+    restart: unless-stopped
+  fullfrontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.full
+    depends_on:
+      fullbackend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3001:80"
+    restart: unless-stopped
+  fullreminders:
+    build: ./backend
+    command: python notification_worker.py
+    environment:
+      APP_ENV: development
+      TZ: Asia/Jerusalem
+      APP_DB_PATH: /data/application.db
+      DEMO_MODE: "false"
+    volumes:
+      - full_system_data:/data
+    depends_on:
+      fullbackend:
+        condition: service_healthy
+    restart: unless-stopped
+  fullmonitor:
+    build: ./backend
+    command: python /quality/monitor_development.py --url http://fullbackend:8000/api/health --database /data/application.db --iterations 1440 --interval 60
+    environment:
+      APP_ENV: development
+      DEMO_MODE: "true"
+      TZ: Asia/Jerusalem
+    volumes:
+      - full_system_data:/data
+      - ./tests/quality:/quality:ro
+    depends_on:
+      fullbackend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  full_system_data:

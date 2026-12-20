@@ -1,5 +1,20 @@
 # בדיקות
 
+## המערכת המלאה בפיתוח — 20.12.2026
+
+הבדיקות החדשות מפעילות את `full_main:app`, מסד SQLite אמיתי ותהליכי דפדפן מול API אמיתי. [דוח האימות](docs/FULL_VALIDATION.md) כולל תוצאות, עומס, נגישות, מודל AI ומגבלות. בדיקות ספקים ו־Google מחליפות רק את הגבול החיצוני; אין לראות בהן הוכחה לשליחה או OAuth חיים.
+
+```powershell
+docker compose -f compose.development.yml -p anywhereil-full up -d --build --wait
+docker compose -f compose.development.yml -p anywhereil-full exec -T fullbackend python -m unittest discover -v -p "test_*.py"
+docker build -f tests/full-browser/Dockerfile -t anywhereil-full-browser .
+docker run --rm --shm-size=1g --network anywhereil-full_default -e BASE_URL=http://fullfrontend anywhereil-full-browser
+```
+
+בדיקות השרת יוצרות מסדים זמניים. בדיקות הדפדפן והעומס יוצרות נתונים סינתטיים ייחודיים רק בסביבת פיתוח עם `DEMO_MODE=true`. אין להפעיל אותן על מסד של משתמשים אמיתיים. מסייע ה־AI בבדיקות חייב להיות מקומי, כדי שלא ליצור קריאות חיצוניות או בתשלום. לפירוט: [בדיקות דפדפן](tests/full-browser/TEST_CASES.md), [עומס/ניטור/ביטול sessions בין תהליכים](tests/quality/README.md).
+
+הסעיפים הבאים מתעדים את הבדיקות של סביבת התשתית והרשמת Supabase הקודמת, שנשמרה ללא שינוי.
+
 ## עדכון הרשמת אורחים — משימה 261
 
 20.12.2026: לאחר שילוב בדיקות התשתית וההרשמה עברו **28 בדיקות Python**. בנוסף עברו **14 בדיקות Playwright** מול Chrome מקומי בפרופיל נפרד, וגם מול Chromium בקונטיינר מבודד ללא רשת. בדיקות PostgreSQL 17 לסכמה, הרשאות ובידוד בעלות עברו עם fixtures סינתטיים. בדיקות אלה מכסות רכיבים שונים ואינן 42 בדיקות מערכת חיות.

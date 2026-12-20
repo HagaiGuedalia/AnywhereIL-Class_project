@@ -1,0 +1,47 @@
+name: Full development system
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  integrated-development:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build isolated application and browser runner
+        run: |
+          docker compose -f compose.development.yml -p anywhereil-ci build
+          docker build -t anywhereil-full-browser -f tests/full-browser/Dockerfile .
+      - name: Unit, API authorization, concurrency and persistence tests
+        run: |
+          docker compose -f compose.development.yml -p anywhereil-ci run --rm --no-deps -T fullbackend python -m unittest discover -v -p 'test_*.py'
+      - name: Start actual development services
+        run: docker compose -f compose.development.yml -p anywhereil-ci up -d --no-build --wait
+      - name: Monitor and cross-process session revocation
+        run: |
+          docker compose -f compose.development.yml -p anywhereil-ci run --rm --no-deps -T -v "$PWD/tests/quality:/quality:ro" -e QUALITY_BACKEND_DIR=/app fullbackend python -m unittest discover -v -s /quality -p 'test_*.py'
+      - name: Real browser flows and accessibility
+        run: |
+          mkdir -p docs/validation
+          docker run --rm --shm-size=1g --network anywhereil-ci_default -e BASE_URL=http://fullfrontend -e RESULT_JSON=/results/browser.json --mount type=bind,source="$PWD/docs/validation",target=/results anywhereil-full-browser
+      - name: Distinct 200-user local read workload
+        run: |
+          mkdir -p docs/validation
+          python tests/quality/load_development.py --base-url http://127.0.0.1:3001 --users 200 --output docs/validation/ci-load.json
+      - name: Retain non-sensitive load evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-load-evidence
+          path: docs/validation/*.json
+          if-no-files-found: ignore
+      - name: Sanitized application logs on failure
+        if: failure()
+        run: docker compose -f compose.development.yml -p anywhereil-ci logs --no-color fullbackend fullbackup fullreminders
+      - name: Stop isolated CI services
+        if: always()
+        run: docker compose -f compose.development.yml -p anywhereil-ci down -v

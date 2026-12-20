@@ -1,0 +1,391 @@
+﻿{
+    "observed_date":  "2026-12-20",
+    "source":  "Read-only Chrome query export of 90 project work items; only55 User Stories retained. No assignees/emails/tokens. Azure state is not implementation acceptance.",
+    "stories":  [
+                    {
+                        "id":  173,
+                        "title":  "Project setup",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "The app runs locally \n Shared UI components are available \n README explains how to run the project \n The application starts without critical errors. \n Sensitive configuration values (API keys, passwords and tokens) must not be stored in source code or committed to Git.",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/173"
+                    },
+                    {
+                        "id":  174,
+                        "title":  "Layout and navigation",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Menu shows pages according to the user\u0027s role \n Works on desktop and mobile \n The navigation menu works correctly on both desktop and mobile devices. \n All main pages are accessible within 3 clicks from the home page.",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/174"
+                    },
+                    {
+                        "id":  175,
+                        "title":  "Home page",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Explains the service \n Leads to requesting or offering hosting \n Terms of use page is available \n The home page becomes usable within 3 seconds under normal network conditions. \n The home page displays correctly on both mobile and desktop screens.",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/175"
+                    },
+                    {
+                        "id":  176,
+                        "title":  "Mobile experience",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Pull to refresh \n Can be added to the home screen \n All main screens display correctly on mobile devices with a screen width of 360 pixels or more, without horizontal scrolling. \n Users can complete the hosting registration and request forms on a mobile device without layout errors.",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/176"
+                    },
+                    {
+                        "id":  178,
+                        "title":  "Backend server",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Server is deployed and reachable \n Health check endpoint responds \n The backend returns an appropriate error response instead of crashing when it receives invalid input. \n All API requests are logged with a timestamp and response status, without exposing passwords, tokens or other sensitive information.",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/178"
+                    },
+                    {
+                        "id":  179,
+                        "title":  "Data model",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "All main entities are defined \n Test data can be loaded",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/179"
+                    },
+                    {
+                        "id":  180,
+                        "title":  "Data API",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Create, read, update and delete for each entity \n Clear error messages",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/180"
+                    },
+                    {
+                        "id":  182,
+                        "title":  "Data permissions",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Users see only data they are allowed to see \n Admin actions are limited to admins",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/182"
+                    },
+                    {
+                        "id":  183,
+                        "title":  "Secure access to guest and host personal information",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Unauthenticated users cannot access protected personal information. \n Guests can access only their own private requests and profile details. \n Hosts can access guest contact details only for hosting requests they are authorized to view. \n Unauthorized API requests return HTTP 401 or 403 without exposing personal information.",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/183"
+                    },
+                    {
+                        "id":  186,
+                        "title":  "Requests dashboard",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Filter by status, city and date \n Request details view",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/186"
+                    },
+                    {
+                        "id":  187,
+                        "title":  "Export to Excel",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Export file opens in Excel \n The export respects the filters currently applied",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/187"
+                    },
+                    {
+                        "id":  189,
+                        "title":  "Usage statistics",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Totals by city and institution",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/189"
+                    },
+                    {
+                        "id":  190,
+                        "title":  "Feedback review",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Guest and host feedback lists",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/190"
+                    },
+                    {
+                        "id":  191,
+                        "title":  "Delivery tracking",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Delivery status per request \n Statuses are Sent, Delivered and Failed",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/191"
+                    },
+                    {
+                        "id":  194,
+                        "title":  "Submit hosting request",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Choose city and date \n Request is saved and confirmed",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/194"
+                    },
+                    {
+                        "id":  195,
+                        "title":  "Meals and sleeping needs",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Guest can choose which meals are needed \n Guest can say whether a place to sleep is needed \n The details are saved with the request and shown to the host",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/195"
+                    },
+                    {
+                        "id":  196,
+                        "title":  "Shabbat date picker",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Shows upcoming Shabbat and holiday dates \n Past dates cannot be selected",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/196"
+                    },
+                    {
+                        "id":  197,
+                        "title":  "Multiple cities",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "One request for several cities \n Once one city is confirmed the others close",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/197"
+                    },
+                    {
+                        "id":  199,
+                        "title":  "Track my requests",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "List of my requests with status \n Host contact details after confirmation",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/199"
+                    },
+                    {
+                        "id":  200,
+                        "title":  "Cancel request",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Cancelled request is no longer shown to hosts \n The guest must confirm before cancelling \n A host who already accepted the request is notified",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/200"
+                    },
+                    {
+                        "id":  202,
+                        "title":  "Guest feedback",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Feedback form after the hosting date \n The form includes a rating from 1 to 5 and free text",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/202"
+                    },
+                    {
+                        "id":  203,
+                        "title":  "Host feedback",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Feedback form after the hosting date \n The form includes a rating from 1 to 5 and free text",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/203"
+                    },
+                    {
+                        "id":  206,
+                        "title":  "Unit tests",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Tests run with one command",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/206"
+                    },
+                    {
+                        "id":  207,
+                        "title":  "End-to-end tests",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Main flows are covered",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/207"
+                    },
+                    {
+                        "id":  209,
+                        "title":  "Build pipeline",
+                        "observed_state":  "Resolved",
+                        "acceptance_criteria":  "Pipeline runs on every pull request",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/209"
+                    },
+                    {
+                        "id":  210,
+                        "title":  "Docker setup",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "The whole app starts with one command \n The .env file is not committed to Git",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/210"
+                    },
+                    {
+                        "id":  213,
+                        "title":  "Sign in and out",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Sign in and sign out work \n After sign-in I return to the page I was on",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/213"
+                    },
+                    {
+                        "id":  214,
+                        "title":  "Role-based access",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Guest, host and admin see different pages \n Unauthorized pages redirect to the right place",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/214"
+                    },
+                    {
+                        "id":  215,
+                        "title":  "Profile photo",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Photo can be uploaded and removed \n Large photos are resized",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/215"
+                    },
+                    {
+                        "id":  217,
+                        "title":  "Guest sign-up",
+                        "observed_state":  "Active",
+                        "acceptance_criteria":  "Required fields are validated \n Guest can choose their institution",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/217"
+                    },
+                    {
+                        "id":  218,
+                        "title":  "Edit guest profile",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "All details can be edited and saved \n Invalid values are rejected with a message next to the field",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/218"
+                    },
+                    {
+                        "id":  219,
+                        "title":  "Delete account",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Confirmation before deleting \n User is signed out afterwards",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/219"
+                    },
+                    {
+                        "id":  221,
+                        "title":  "Apply to host",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Application form with family details \n Admin is notified about new applications",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/221"
+                    },
+                    {
+                        "id":  222,
+                        "title":  "Host profile",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Edit family details and hosting capacity \n Set hosting preferences",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/222"
+                    },
+                    {
+                        "id":  223,
+                        "title":  "Host invitation link",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "A family can register directly from the link \n A link that was already used cannot register a second family \n The admin can see which invitations were used",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/223"
+                    },
+                    {
+                        "id":  226,
+                        "title":  "View matching requests",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Only requests for the host\u0027s city are shown \n Sorted by date",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/226"
+                    },
+                    {
+                        "id":  227,
+                        "title":  "Fit requests to my capacity",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Requests above the host\u0027s hosting capacity are not shown \n Requests are matched to the host\u0027s kashrut level",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/227"
+                    },
+                    {
+                        "id":  228,
+                        "title":  "Hide request",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Hidden request disappears only for me",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/228"
+                    },
+                    {
+                        "id":  230,
+                        "title":  "Accept a guest",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Request is marked as taken \n Guest sees the host details",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/230"
+                    },
+                    {
+                        "id":  231,
+                        "title":  "Hosting schedule",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Upcoming hostings \n Hosting history",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/231"
+                    },
+                    {
+                        "id":  233,
+                        "title":  "Hosts map",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Map of Israel with host cities \n Only cities with at least one approved host are marked",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/233"
+                    },
+                    {
+                        "id":  236,
+                        "title":  "Manage hosts",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Searchable list of hosts \n Add and edit a host",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/236"
+                    },
+                    {
+                        "id":  237,
+                        "title":  "Manage guests",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Filter by institution",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/237"
+                    },
+                    {
+                        "id":  238,
+                        "title":  "Manage institutions",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Add, edit and remove institutions",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/238"
+                    },
+                    {
+                        "id":  240,
+                        "title":  "Review applications",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Approved family becomes a host \n Applicant is notified",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/240"
+                    },
+                    {
+                        "id":  242,
+                        "title":  "Contact support",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Support form available to everyone \n The user sees a confirmation after sending",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/242"
+                    },
+                    {
+                        "id":  243,
+                        "title":  "Handle support requests",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "List of open support requests",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/243"
+                    },
+                    {
+                        "id":  245,
+                        "title":  "Email notifications",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Guest gets an email when a request is submitted, accepted, declined or cancelled \n Host gets an email when a new matching request is published and when a guest cancels \n A reminder email is sent to both sides on Thursday before the hosted Shabbat \n Emails include a link to the relevant page \n Failed sends are logged and retried",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/245"
+                    },
+                    {
+                        "id":  246,
+                        "title":  "WhatsApp notifications",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Sent via WhatsApp Business API using approved message templates \n Covers: request accepted, request cancelled, Thursday reminder \n Sent only to users who confirmed their phone number and opted in \n Contains no sensitive personal data beyond what is needed (no full address in the message) \n Failed sends are logged; email is used as fallback",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/246"
+                    },
+                    {
+                        "id":  247,
+                        "title":  "Notification preferences",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "User can turn email and WhatsApp on/off separately \n User can opt out of reminders but not of critical updates (acceptance / cancellation) \n Every email has an unsubscribe link that updates the preferences \n Default for new users: email on, WhatsApp off until opt-in",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/247"
+                    },
+                    {
+                        "id":  249,
+                        "title":  "Accessibility compliance",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "All pages pass an automated accessibility check (e.g. axe / Lighthouse) with no critical issues \n Full keyboard navigation with visible focus \n Images have alt text, form fields have labels, color contrast meets AA \n Works with a screen reader (NVDA / VoiceOver) on the main flows: sign-up, submit request, accept guest \n An accessibility statement page exists with a contact for accessibility issues",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/249"
+                    },
+                    {
+                        "id":  252,
+                        "title":  "Performance",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Main pages load in under 3 seconds on a mobile 4G connection \n 95% of API calls respond in under 500 ms \n The system handles the Thursday-Friday peak (at least 200 concurrent users) without errors \n Measured by a load test before release",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/252"
+                    },
+                    {
+                        "id":  253,
+                        "title":  "Availability and backups",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Automatic daily database backup, kept for at least 14 days \n A restore from backup was tested at least once \n Target availability 99% (and especially Thursday to Saturday night) \n Deployments are not done on Friday afternoon / Shabbat",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/253"
+                    },
+                    {
+                        "id":  254,
+                        "title":  "Logging and monitoring",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "Server errors are logged with time, user ID and request ID - without passwords or sensitive data \n A health-check endpoint exists and is monitored \n The team gets an alert (email) when the server is down or the error rate jumps \n Failed email / WhatsApp sends are visible in the logs",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/254"
+                    },
+                    {
+                        "id":  255,
+                        "title":  "Privacy and personal data protection",
+                        "observed_state":  "New",
+                        "acceptance_criteria":  "A privacy policy is shown and accepted at sign-up \n Host address and phone are visible to a guest only after the host accepted them \n Sensitive data is encrypted in transit (HTTPS only) and at rest \n Users can export and delete their data (see Delete account) \n Access to personal data by admins is logged",
+                        "source":  "https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/255"
+                    }
+                ]
+}
