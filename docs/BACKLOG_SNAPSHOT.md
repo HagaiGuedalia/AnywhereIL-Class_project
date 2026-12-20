@@ -6,7 +6,7 @@ Observed totals: **90 work items = 7 Epics + 22 Features + 55 User Stories + 6 T
 
 Personal identifiers, emails, assignees and raw CSV are deliberately not included. The export provides titles/types/states, not every story's acceptance criteria, value area or approved story points. Therefore it does not establish a verified product-completion percentage.
 
-If the team chooses all 55 stories as the delivery denominator, the 80% target is **44 fully accepted stories**. This is a proposed measure, not a claim that any 44 stories are complete or that technical and business stories have equal effort. Confirm the scope and the team's Definition of Done before reporting progress. Do not count partial stories, test counts or merged files as accepted stories.
+The delivery goal is the complete approved project: all currently inventoried 55 User Stories and applicable course requirements must be implemented, integrated, tested and accepted under the team's Definition of Done. There is no partial-story quota or automatic exclusion of remaining features. This snapshot does not claim full completion. Do not count partial stories, test counts, page availability or merged files as final acceptance. Any scope change must be explicitly agreed and documented.
 
 | Story | Title | Azure state at export |
 | --- | --- | --- |
