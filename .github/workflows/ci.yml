@@ -11,8 +11,31 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Build backend
-        run: docker build -t anywhere-backend ./backend
+      - name: Create CI environment file
+        run: touch .env
+
+      - name: Build Docker images
+        run: docker compose build
 
       - name: Run unit tests
-        run: docker run --rm anywhere-backend python -m unittest -v test_count
+        run: docker compose run --rm --no-deps -T backend python -m unittest -v test_count
+
+      - name: Start application
+        run: docker compose up -d --no-build
+
+      - name: Check backend health
+        run: |
+          curl --fail --retry 10 --retry-connrefused --retry-delay 2 --max-time 5 --silent --show-error http://localhost:8000/health
+
+      - name: Check frontend
+        run: |
+          curl --fail --retry 10 --retry-connrefused --retry-delay 2 --max-time 5 --silent --show-error http://localhost:3000/ --output /tmp/frontend.html
+          grep -F 'Anywhere in Israel' /tmp/frontend.html
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop application
+        if: always()
+        run: docker compose down
