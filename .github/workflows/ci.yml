@@ -46,3 +46,34 @@ jobs:
       - name: Stop application
         if: always()
         run: docker compose down
+
+  guest-schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Start isolated fixture database
+        run: |
+          docker run -d --name guest-schema-test --network none \
+            -e POSTGRES_PASSWORD=disposable-ci-fixture \
+            --mount type=bind,source="$PWD/database/migrations/001_guest_registration.sql",target=/migration.sql,readonly \
+            --mount type=bind,source="$PWD/database/tests/guest_registration.sql",target=/test.sql,readonly \
+            postgres:17-alpine
+          for attempt in $(seq 1 30); do
+            if docker exec guest-schema-test pg_isready -U postgres; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Verify migration constraints and RLS
+        run: docker exec guest-schema-test psql -U postgres -v ON_ERROR_STOP=1 -f /test.sql
+      - name: Remove fixture database
+        if: always()
+        run: docker rm -fv guest-schema-test
+
+  guest-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build pinned browser test runner
+        run: docker build -t guest-browser-tests -f tests/browser/Dockerfile .
+      - name: Verify guest UI with synthetic API and auth
+        run: docker run --rm --network none --shm-size=1g guest-browser-tests

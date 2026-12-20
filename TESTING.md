@@ -1,5 +1,22 @@
 # בדיקות
 
+## עדכון הרשמת אורחים — משימה 261
+
+20.12.2026: לאחר שילוב בדיקות התשתית וההרשמה עברו **28 בדיקות Python**. בנוסף עברו **14 בדיקות Playwright** מול Chrome מקומי בפרופיל נפרד, וגם מול Chromium בקונטיינר מבודד ללא רשת. בדיקות PostgreSQL 17 לסכמה, הרשאות ובידוד בעלות עברו עם fixtures סינתטיים. בדיקות אלה מכסות רכיבים שונים ואינן 42 בדיקות מערכת חיות.
+
+הוראות ותרחישים עם צעדים ותוצאות צפויות: [בדיקות דפדפן](tests/browser/TEST_CASES.md). בדיקות API: `backend/test_guests.py`. בדיקות מסד: `database/tests/guest_registration.sql`. ה־CI מריץ כעת שלושה jobs: שרת ו־smoke, סכמה מקומית ודפדפן עם API ואימות מדומים. יש לבדוק את תוצאת הרצת ה־PR הנוכחי בנפרד.
+
+הרצה ללא סודות משורש הפרויקט:
+
+```powershell
+docker build -t anywhereil-api-tests ./backend
+docker run --rm --network none anywhereil-api-tests python -m unittest discover -v -p "test_*.py"
+docker build -t anywhereil-browser-tests -f tests/browser/Dockerfile .
+docker run --rm --network none --shm-size=1g anywhereil-browser-tests
+```
+
+נדרשת עדיין בדיקת קבלה בסביבת Supabase TEST מאושרת עם Google אמיתי, רשימת מוסדות ונתוני דמה. אין לטעון ששמירה בענן או Google OAuth נבדקו באמצעות ה־mocks.
+
 ## הרצה מבודדת
 
 בדיקות ה־API משתמשות ב־FastAPI TestClient וב־mock ל־Supabase. הן אינן מוסיפות נתונים לענן ואינן דורשות מפתחות.
