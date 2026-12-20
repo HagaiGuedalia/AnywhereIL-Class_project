@@ -1,0 +1,18 @@
+
+name: CI
+
+on: push
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Build backend
+        run: docker build -t anywhere-backend ./backend
+
+      - name: Run unit tests
+        run: docker run --rm anywhere-backend python -m unittest -v test_count
