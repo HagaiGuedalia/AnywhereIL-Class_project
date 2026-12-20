@@ -1,0 +1,21 @@
+# Explicit AI adapter
+
+`POST /api/ai/assist` requires a signed-in user. `backend/ai_service.py` defaults to useful Hebrew hospitality guidance with `provider=local_rules`. This is deterministic guidance; it is not a model inference.
+
+The full development Compose environment can explicitly select `AI_PROVIDER=local_model`. This executes a real, small **multinomial Naive Bayes intent classifier**, trained from 126 fixed synthetic Hebrew/English utterances using learned word and character 3/4-gram counts (1,904 features). It predicts six navigation topics: requests, hosting, profile, account, notifications and support. A negative-topic training class plus minimum feature coverage, posterior threshold and margin provide abstention. The selected intent chooses a curated Hebrew guide response. The response says `provider=local_model` and explicitly explains that this is **not an LLM**. This model makes no housing eligibility, religious, medical, matching, approval or booking decisions. It never learns from user messages, context or records. Instructor acceptance of this intentionally limited AI component remains manual.
+
+The separate 56-example held-out synthetic set contains eight paraphrases for each of the six topics and eight unsupported questions, disjoint from training text. The initial frozen model scored 52/56 (92.86%): request 7/8, host 8/8, profile 8/8, account 6/8, notifications 8/8, support 8/8, unsupported rejection 7/8. One unsupported question received request guidance; one request was classified as support, and two account questions were misclassified/abstained. The scope remains fixed navigation with no model actions, so this does not authorize any user operation. These are small, manually curated sets from the same author, not an independent or representative benchmark. Softmax confidence is a model score, not a calibrated probability of correctness. Reproduce the aggregate report with `python tests/quality/evaluate_intents.py`; the JSON output contains no user data.
+
+An actual OpenAI Responses API implementation is available only when the server operator explicitly supplies `AI_PROVIDER=openai`, `OPENAI_API_KEY`, and `OPENAI_MODEL` in the process environment. No model is assumed, keys are never created, and no credential or .env file is read by this module. External setup and a separately authorized live smoke test remain manual. The implementation follows the [official Responses quickstart](https://developers.openai.com/api/docs/quickstart).
+
+Only the user's bounded message is sent; context, profile records, bookings, and database records are never forwarded. Common email addresses, phone numbers and secret-shaped tokens are removed from the typed message. This is a useful safeguard, not a comprehensive detector of all personal information: users should avoid entering private information. Instructions constrain the helper to navigation/request writing, without hosting decisions or invented availability. Responses use `store=false`, a configured model, a 400-token output budget, a 15-second timeout, a 64 KiB response cap, and a process-wide 20-call/minute limit. Redirects are denied, so Authorization cannot be forwarded to another URL. Rate limiting is per process in this local development version; multiple production workers need a shared authenticated-user rate limiter.
+
+Missing configuration, provider errors, rate limits, invalid output and timeouts return `provider=unavailable` with safe text. Provider errors/credentials/prompts are not logged. An external answer always identifies `provider=openai` and warns that it may be wrong. The adapter does not execute model tools or database actions.
+
+Run no-network tests from the repository root:
+
+```powershell
+python -m unittest discover -s backend -p test_ai_service.py -v
+```
+
+Fifteen tests cover explicit opt-in, truthful defaults, the actual local classifier and held-out quality floor, learned-label behavior, context exclusion, common redaction, invalid configuration, safe failures, quota expiration, fixed HTTPS URL, timeout/size limits and denied redirects. External provider tests mock the network boundary and do not demonstrate live OpenAI account/model availability.

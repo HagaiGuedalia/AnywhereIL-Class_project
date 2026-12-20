@@ -1,0 +1,50 @@
+{
+  "training_examples": 126,
+  "vocabulary_size": 1904,
+  "held_out_examples": 56,
+  "per_intent": {
+    "request": {
+      "correct": 7,
+      "total": 8
+    },
+    "host": {
+      "correct": 8,
+      "total": 8
+    },
+    "profile": {
+      "correct": 8,
+      "total": 8
+    },
+    "account": {
+      "correct": 6,
+      "total": 8
+    },
+    "notifications": {
+      "correct": 8,
+      "total": 8
+    },
+    "support": {
+      "correct": 8,
+      "total": 8
+    },
+    "unknown": {
+      "correct": 7,
+      "total": 8
+    }
+  },
+  "confusion": {
+    "request->request": 7,
+    "request->support": 1,
+    "host->host": 8,
+    "profile->profile": 8,
+    "account->account": 6,
+    "account->unknown": 1,
+    "account->support": 1,
+    "notifications->notifications": 8,
+    "support->support": 8,
+    "unknown->request": 1,
+    "unknown->unknown": 7
+  },
+  "accuracy": 0.9285714285714286,
+  "limitations": "Small manually curated bilingual navigation set; not independent, calibrated or representative of general language. No private data."
+}

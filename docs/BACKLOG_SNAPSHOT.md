@@ -4,7 +4,7 @@ Read-only export from an unsaved Azure query scoped to Anywhere_in_Israel, Work 
 
 Observed totals: **90 work items = 7 Epics + 22 Features + 55 User Stories + 6 Tasks**. States at export: 82 New, 6 Active, 1 Resolved, 1 Closed. The Closed item was infrastructure task 256. Story states: 53 New, 217 Active, 209 Resolved. These are Azure workflow states at export, not an independent audit of implementation/acceptance.
 
-Personal identifiers, emails, assignees and raw CSV are deliberately not included. The export provides titles/types/states, not every story's acceptance criteria, value area or approved story points. Therefore it does not establish a verified product-completion percentage.
+Personal identifiers, emails, assignees and raw CSV are deliberately not included. A subsequent read-only Chrome export on20Dec2026 added Acceptance Criteria for all55 stories, retained without assignees in [STORY_ACCEPTANCE_CRITERIA.json](STORY_ACCEPTANCE_CRITERIA.json). This is now the detailed implementation source alongside the course material. States remain observed workflow labels, not proof of acceptance. See [the implementation audit](FULL_STORY_AUDIT.md).
 
 The delivery goal is the complete approved project: all currently inventoried 55 User Stories and applicable course requirements must be implemented, integrated, tested and accepted under the team's Definition of Done. There is no partial-story quota or automatic exclusion of remaining features. This snapshot does not claim full completion. Do not count partial stories, test counts, page availability or merged files as final acceptance. Any scope change must be explicitly agreed and documented.
 
@@ -66,11 +66,11 @@ The delivery goal is the complete approved project: all currently inventoried 55
 | [254](https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/254) | Logging and monitoring | New |
 | [255](https://dev.azure.com/hguedali/Anywhere_in_Israel/_workitems/edit/255) | Privacy and personal data protection | New |
 
-## Proposed sequence for the next review
+## Historical sequence before the full-system implementation round
 
 1. Complete real TEST-environment acceptance of 217 and verify the overlapping sign-in story 213; retain actual authorship and link evidence rather than claiming duplicate delivery.
 2. Review existing-code evidence against infrastructure/quality stories 173–183, 206–210, 214 and 249–255. Do not mark them complete based only on similar titles.
 3. Read and approve detailed contracts for guest request stories 194–200, host onboarding 221–223/240 and matching/hosting 226–233 before implementation. These are the next substantial product slices; they need their own task breakdown and isolated migrations/tests.
 4. Review administration 236–238, support 242–243, feedback 202–203 and reporting/notifications 186–191/245–247 against the course's required AI integration and release scope. No exclusions or assignee changes are approved by this proposal.
 
-Current delivered registration TEST slice is documented in the schema/API/screen/test files. Live Google OAuth configuration, a separately approved Supabase TEST migration, maintained institutions and final persistence/owner-access acceptance remain prerequisites. The application does not automatically execute any migration or claim production readiness.
+The earlier registration TEST slice remains in the schema/API/screen/test files. The new complete local development application is documented in [PROJECT_CONTEXT](../PROJECT_CONTEXT.md). Live Google OAuth configuration, a separately approved Supabase TEST migration, maintained institutions and final persistence/owner-access acceptance remain separate integration steps. The application does not automatically execute any cloud migration or claim production readiness.

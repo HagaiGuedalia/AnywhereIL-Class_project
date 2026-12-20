@@ -1,27 +1,83 @@
-# ארכיטקטורה נוכחית
+# ארכיטקטורת המערכת
 
-תאריך בדיקה: 20.12.2026. תיאור הקוד הקיים, ללא הנחה שהצעות התכנון כבר מומשו.
+עודכן: 20.12.2026. המוצר החדש הוא סביבת פיתוח נפרדת בעלת שמירה אמיתית, שני תהליכי API ו־pool חיבורים בלעדי לכל תהליך. אין ערבוב זהויות או מידע עם מסד Supabase המשותף.
 
 ```mermaid
 flowchart LR
-    Browser[דפדפן: HTML ו-JavaScript] -->|HTTP localhost:3000| Nginx[Nginx: קבצים סטטיים]
-    Browser -->|HTTP localhost:8000| API[FastAPI]
-    API -->|Supabase SDK: HTTPS| DB[Supabase: infra_checks]
+    B[דפדפן עברי RTL] -->|localhost:3001| N[Nginx fullfrontend]
+    N -->|same-origin /api| F[FastAPI fullbackend]
+    F --> S[(SQLite /data/application.db)]
+    R[תזמון תזכורות חמישי] --> S
+    K[גיבוי יומי ושחזור] --> S
+    K --> BK[(גיבויים מקומיים 15 ימים)]
+    F --> AI[עזרה: מודל מקומי או ספק מפורש]
+    F --> O[תור התראות והדמיית משלוח]
 ```
 
-- `frontend/index.html`: ממשק עברי RTL, קריאה, הוספה וספירת בדיקות תשתית. כפתור האורח מוביל ל־`guest.html`; כפתור המארח עדיין placeholder.
-- `backend/main.py`: `/health`, קריאה והוספה ב־`/checks`, וספירה מדויקת ב־`/checks/count`. הרשימה מוגבלת ל־20; הספירה נעשית בשרת המסד ללא טעינת הרשומות.
-- `docker-compose.yml`: שני שירותים; הפורטים מפורסמים ב־localhost בלבד. כתובת ה־API מוגדרת כיום בקוד הדפדפן למחשב המקומי.
-- מפתח השרת של Supabase נמצא בשרת בלבד. מסלולי התשתית המקוריים אינם מאומתים, ולכן הפרויקט נשאר ב־localhost. מסלולי האורחים החדשים נפרדים, מאמתים bearer דרך Supabase Auth ומשתמשים רק בזהות שחזרה מהאימות.
-- בדיקות Python מחליפות את לקוח המסד ב־mock. CI בונה images, מריץ בדיקות ומוודא זמינות בסיסית. אין בכך הוכחה לשמירה או לקריאה מהענן.
-- `demo_app` הוא אב טיפוס לעיון. אין להעתיק אותו כבסיס המימוש מחדש.
+`compose.development.yml` מרים חמישה שירותים: API, ממשק, גיבוי, תזכורות וניטור. רק Nginx וה־API נחשפים ב־localhost, ב־3001 ו־8001. ה־API אינו קורא `.env`; `APP_ENV=development` הוא תנאי עלייה ו־`DEMO_MODE=true` הוא opt-in לנתונים סינתטיים. SQLite משתמש ב־WAL, מפתחות זרים ו־transactions; פעולות קבלת אירוח מחזיקות נעילת כתיבה ומאמתות מחדש קיבולת ואישור מארח.
 
-## גבולות ההמשך
+## מודל הנתונים
 
-מימוש TEST של הרשמת אורחים: `backend/guests.py` מגדיר מוסדות פעילים עם pagination, בדיקת פרופיל עצמי ויצירת פרופיל ללא בחירת מזהה משתמש מצד הלקוח. `guest.html` ו־`guest.js` מגדירים טופס RTL וזרימת Google באמצעות SDK רשמי עם PKCE. הדפדפן מקבל רק מפתח publishable שהוגדר במפורש; בהיעדרו ההרשמה אינה זמינה. הסכמה ב־`database/migrations/001_guest_registration.sql` מגבילה קריאה פרטית לפי בעלות ומונעת פרופיל כפול ומוסד לא פעיל. לא בוצעה הרצה בענן או הפעלת ספק OAuth.
+```mermaid
+erDiagram
+    INSTITUTIONS ||--o{ USERS : belongs_to
+    USERS ||--o{ SESSIONS : owns
+    USERS ||--o{ REQUESTS : guest_or_host
+    REQUESTS ||--o{ FEEDBACK : receives
+    USERS ||--o{ NOTIFICATIONS : receives
+    NOTIFICATIONS ||--o{ OUTBOX : queues
+    OUTBOX ||--o| DELIVERY_ATTEMPTS : tracks
+    USERS ||--o{ TICKETS : creates
+    USERS ||--o{ INVITATIONS : creates_or_uses
+    USERS ||--o{ HIDDEN : hides_for_self
+```
 
-ב־20.12.2026 המשתמש אישר למימוש TEST: שם, טלפון ומוסד חובה; יתר שדות הפרופיל אופציונליים; תמונה נדחתה. פירוט: [חוזה API](backend/GUEST_API.md), [מסד](database/GUEST_SCHEMA.md), [מסך](frontend/GUEST_SCREEN.md).
+הקוד והסכמה ב־`backend/full_main.py`; פעולות הנמסרות למשתמש עוברות בדיקת זהות ותפקיד בשרת. המזהים לבעלות נגזרים מה־session. פירוט מסלולים נמצא ב־[FULL_BACKEND](backend/FULL_BACKEND.md) וב־Swagger המקומי.
 
-סיפור 217 דורש אימות שדות חובה ובחירת מוסד. קוד הבדיקות אינו תחליף ל־Google OAuth חי, לסביבת Supabase TEST עם migration מאושר ולרשימת מוסדות שהצוות מנהל. אין להוסיף פרופילים פרטיים למסלול התשתית הלא מאומת.
+## תהליך אורח ומארח
 
-מקור תכנון: [UML sprint planning](https://dev.azure.com/hguedali/Anywhere_in_Israel/_wiki/wikis/Anywhere_in_Israel.wiki/10/UML-sprint-planning).
+```mermaid
+sequenceDiagram
+    participant G as אורח
+    participant API as API
+    participant DB as SQLite
+    participant H as מארח מאושר
+    G->>API: יצירת בקשה מאומתת
+    API->>DB: ולידציה ושמירה + התראה
+    H->>API: בקשות המתאימות לעיר ולהעדפות
+    API->>DB: בדיקת קיבולת וכשרות
+    API-->>H: התאמות ללא פרטי קשר פרטיים
+    H->>API: קבלת בקשה
+    API->>DB: BEGIN IMMEDIATE, אימות מחדש ועדכון
+    API-->>H: אישור + פרטי אורח מורשים
+    G->>API: קריאת הבקשה העצמית
+    API-->>G: סטטוס מאושר + פרטי המארח
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> open: אורח יוצר בקשה
+    open --> accepted: מארח מאושר וקיבולת זמינה
+    open --> cancelled: אורח מאשר ביטול
+    accepted --> cancelled: אורח מאשר ביטול
+    accepted --> open: מארח נחסם או נמחק
+    cancelled --> [*]
+```
+
+הסתרה ודחייה של מארח אינן מבטלות בקשה לאחרים. תאריכי שישי מנורמלים לשבת הקרובה, כך ששתי בחירות לאותו סוף שבוע חולקות קיבולת. חגים מחושבים לפי לוח ישראל בספריית [pyluach](https://pyluach.readthedocs.io/en/latest/dates.html); אין חישוב זמני שקיעה או נסיעה.
+
+## פרטיות ואבטחה בפיתוח
+
+סיסמאות מטופלות בספריית Argon2 קיימת; session אקראי נשמר ב־cookie מסוג HttpOnly/SameSite=Lax ובמסד נשמר רק hash שלו. מנגנון כניסה מגביל ניסיונות. בקשות משנות נתונים בודקות Origin או כותרת לקוח מפורשת. הדפדפן אינו שומר tokens ב־localStorage. יצירת admin חסומה בהרשמה ציבורית. פרטי קשר מופיעים רק לאחר קבלה ולצדדים המורשים; תמונות נגישות לבעל הפרופיל בלבד, מאומתות ומוקטנות בשרת.
+
+לוג API מכיל זמן, מזהה בקשה, מזהה משתמש, תבנית מסלול וסטטוס; אינו מכיל גוף, query, cookies או סודות. גישת מנהל למידע פרטי נרשמת ביומן ביקורת. ייצוא CSV מסונן ומוגן מפני נוסחאות. כותרות דפדפן מגבילות scripts למקור האתר, ו־Nginx אינו מדפיס כתובות הזמנה או unsubscribe בלוג גישה. Service Worker אינו שומר מידע פרטי במטמון.
+
+## אינטגרציות וגבולות
+
+`ai_service.py` כולל ספקים מסומנים במפורש; מסלול OpenAI מופעל רק בתצורה יזומה עם מפתח ומודל. אין שליחה אוטומטית של רשומות פרופיל למודל. `delivery_service.py` שומר ניסיונות משלוח, backoff ותזכורות; הדמיה נשארת מסומנת ולא נשלח מסר אמיתי. WhatsApp דורש opt-in ואישור טלפון, ואינו נעשה זמין באמצעות checkbox בלבד.
+
+גיבוי יומי ושחזור נבדקים מקומית. גיבוי על אותו מחשב אינו התאוששות מאובדן המחשב. TLS, הצפנת אחסון, גיבוי מחוץ למחשב, התראות תפעוליות ויעד זמינות99% דורשים סביבת פריסה וראיות תפעוליות. הפעלת HTTP מקומית אינה עמידה בדרישת HTTPS של פריסה ציבורית.
+
+## המסלול הקודם שנשמר
+
+`docker-compose.yml`, `backend/main.py`, `backend/guests.py`, `frontend/index.html` ו־`guest.*` ממשיכים לתאר את סביבת התשתית/הרשמה המקורית ב־3000/8000. Google/Supabase שם דורשים TEST מאושר. המיגרציה הקודמת ב־`database/migrations/001_guest_registration.sql` אינה רצה אוטומטית; לא שונו מסד או הרשאות בענן. תרשימי המסמך מתארים את המימוש בפיתוח, ולא טוענים שהצוות אישר בדיעבד תרשימי UML או ספרינט.

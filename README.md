@@ -1,6 +1,16 @@
 # Anywhere in Israel
 
-**יעד הפרויקט: מוצר מלא ועובד מקצה לקצה, הכולל את כל הדרישות המאושרות ובדיקות הקבלה. המצב הנוכחי עדיין חלקי; עליית האתר אינה מעידה שכל הפעולות הושלמו.**
+**מערכת פיתוח מלאה עם מסד מקומי, הרשאות ומסכי אורחים, מארחים וניהול זמינה להרצה. היעד נשאר קבלה של כל 55 הסיפורים; חיבורי ענן וקבלת ייצור מתועדים בנפרד.**
+
+## הפעלה מהירה של המוצר בפיתוח
+
+```powershell
+docker compose -f compose.development.yml -p anywhereil-full up -d --build --wait
+```
+
+פתחו **[http://localhost:3001](http://localhost:3001)**. אין צורך במפתחות או בשינוי `.env`. במסך הכניסה יש חשבונות הדגמה סינתטיים לאורח, למארח ולמנהל. אפשר גם להירשם ולבדוק אישור מארח, בקשת אירוח, התאמה וקבלה מול API ומסד אמיתיים מקומיים. הנתונים נשמרים ב־Docker volume; `down -v` מוחק אותם.
+
+[מדריך שימוש](docs/FULL_SYSTEM_GUIDE.md) · [מיפוי 55 הסיפורים](docs/FULL_STORY_AUDIT.md) · [בדיקות ותוצאות](docs/FULL_VALIDATION.md) · [השלמות ידניות](docs/MANUAL_COMPLETION.md)
 
 - [דוח התקדמות מפורט ושמירת העבודה](PROGRESS_REPORT.md)
 - [חלוקת עבודה מלאה ושוויונית לצוות](TEAM_WORK_PLAN.md)
@@ -11,7 +21,11 @@
 - `backend/` – API server (Python / FastAPI + Supabase)
 - `demo_app/` – Initial prototype (reference only)
 
-## Prerequisites
+## Original Supabase TEST application
+
+The following instructions describe the preserved earlier infrastructure/Google registration application on ports3000/8000. They are separate from the full local development product above. Live Google and Supabase acceptance still requires an approved environment owner.
+
+## Prerequisites for the original TEST application
 - Docker Desktop (with Compose v2)
 - Local `.env` file with Supabase credentials
 

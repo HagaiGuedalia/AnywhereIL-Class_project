@@ -1,0 +1,17 @@
+{
+  "timestamp_utc": "2026-12-20T15:14:34.548232+00:00",
+  "environment": "local development; no network throttling",
+  "virtual_users": 200,
+  "distinct_authenticated_accounts": 200,
+  "samples": 400,
+  "workload": "each user GET /api/profile then GET /api/requests; account registration excluded",
+  "p50_ms": 421.11,
+  "p95_ms": 571.42,
+  "server_p50_ms": 362.685,
+  "server_p95_ms": 440.35,
+  "successful_responses": 400,
+  "under_500ms_and_success_percent": 79.5,
+  "elapsed_seconds": 1.09,
+  "passed": false,
+  "limitations": "Read workload only; not 4G, production, sustained soak or auth/write performance."
+}
