@@ -1,5 +1,5 @@
 FROM nginx:stable-alpine
 
-COPY index.html guest.html guest.js /usr/share/nginx/html/
+COPY index.html /usr/share/nginx/html/index.html
 
 EXPOSE 80
