@@ -4,10 +4,6 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from supabase import Client, create_client
-from fastapi.exceptions import RequestValidationError
-from fastapi.exception_handlers import request_validation_exception_handler
-from fastapi.responses import JSONResponse
-from guests import create_guest_router
 
 load_dotenv()
 
@@ -32,20 +28,6 @@ def get_supabase() -> Client:
             detail="Missing SUPABASE_URL or SUPABASE_KEY in .env",
         )
     return create_client(SUPABASE_URL, SUPABASE_KEY)
-
-
-app.include_router(create_guest_router(get_supabase))
-
-
-@app.exception_handler(RequestValidationError)
-async def safe_profile_validation(request, exc):
-    if request.url.path == "/guests/profile":
-        # Avoid reflecting private profile values in validation error bodies.
-        return JSONResponse(status_code=422, content={
-            "detail": "Invalid profile fields",
-            "fields": [str(error["loc"][-1]) for error in exc.errors()],
-        })
-    return await request_validation_exception_handler(request, exc)
 
 
 class CheckItem(BaseModel):
@@ -90,15 +72,3 @@ def create_check(item: CheckItem):
         raise
     except Exception:
         raise HTTPException(status_code=500, detail="Database write failed")
-
-
-@app.get("/checks/count")
-def count_checks():
-    client = get_supabase()
-    try:
-        result = client.table("infra_checks").select("id", count="exact", head=True).execute()
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail="Database count failed") from exc
-    if result.count is None:
-        raise HTTPException(status_code=500, detail="Database count unavailable")
-    return {"count": result.count}

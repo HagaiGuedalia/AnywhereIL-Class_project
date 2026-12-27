@@ -10,17 +10,6 @@ __pycache__/
 
 # Node / IDE / OS
 node_modules/
-test-results/
-playwright-report/
 .DS_Store
 .vscode/
 .idea/
-
-# Local full-system data and private backups
-*.sqlite3
-*.sqlite3-*
-*.db
-*.db-*
-data/
-backups/
-uploads/
