@@ -1,0 +1,18 @@
+name: Database
+on:
+  pull_request:
+    paths:
+      - 'database/**'
+      - '.github/workflows/database.yml'
+permissions:
+  contents: read
+jobs:
+  postgres-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --prefix database/tests --ignore-scripts
+      - run: node database/tests/run.mjs
