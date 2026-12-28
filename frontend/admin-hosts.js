@@ -102,7 +102,7 @@
     mountApplications(root.querySelector("#host-applications"));
   }
 
-  window.AII_ADMIN_HOSTS = { renderApplications: renderApplications };
+  window.AII_ADMIN_HOSTS = { renderApplications: renderApplications, renderHosts: function () { return ""; } };
   window.AII_SCREENS = window.AII_SCREENS || {};
   window.AII_SCREENS["admin-hosts"] = mountAdminHosts;
 })();

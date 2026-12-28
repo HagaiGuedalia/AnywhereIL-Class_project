@@ -69,6 +69,8 @@
     listApplications: listApplications,
     decideApplication: decideApplication,
     getMyProfile: getMyProfile,
-    saveMyProfile: saveMyProfile
+    saveMyProfile: saveMyProfile,
+    searchHosts: async function () { return []; },
+    saveHost: async function () { return {}; }
   };
 })();
