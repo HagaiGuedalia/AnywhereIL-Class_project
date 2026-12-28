@@ -4,6 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from supabase import Client, create_client
+from requests_router import create_requests_router
 
 load_dotenv()
 
@@ -72,3 +73,5 @@ def create_check(item: CheckItem):
         raise
     except Exception:
         raise HTTPException(status_code=500, detail="Database write failed")
+
+app.include_router(create_requests_router(get_supabase))
