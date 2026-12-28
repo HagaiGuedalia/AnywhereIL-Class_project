@@ -8,8 +8,7 @@ CREATE TABLE public.requests (
     cities text[] NOT NULL CHECK (cardinality(cities)>0 AND array_position(cities,NULL) IS NULL
         AND array_to_string(cities, ',') !~ '(^|,)[[:space:]]*(,|$)'),
     guests_count smallint NOT NULL CHECK (guests_count>0),
-    meals public.meal[] NOT NULL CHECK (cardinality(meals) BETWEEN 1 AND 3
-        AND array_position(meals,NULL) IS NULL),
+    meals public.meal[] NOT NULL CHECK (public.valid_meals(meals,sleeping)),
     sleeping boolean NOT NULL DEFAULT false,
     kashrut_level public.kashrut NOT NULL DEFAULT 'any',
     notes text CHECK (length(notes)<=2000),
@@ -18,7 +17,7 @@ CREATE TABLE public.requests (
     CHECK ((status IN ('accepted','completed')) = (host_id IS NOT NULL)),
     created_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX request_group ON public.requests(request_group_id);
+CREATE UNIQUE INDEX request_group_date ON public.requests(request_group_id,hosting_date);
 CREATE INDEX guest_schedule ON public.requests(guest_id,hosting_date);
 CREATE INDEX host_schedule ON public.requests(host_id,hosting_date);
 CREATE INDEX open_dates ON public.requests(hosting_date) WHERE status='open';

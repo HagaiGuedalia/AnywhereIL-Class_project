@@ -42,8 +42,10 @@ BEGIN
         RAISE EXCEPTION 'Completed hosting is final' USING ERRCODE='23514';
     END IF;
     IF NEW.status='accepted' THEN
-        PERFORM 1 FROM public.host_profiles WHERE user_id=NEW.host_id
-            AND application_status='approved' FOR SHARE;
+        PERFORM 1 FROM public.host_profiles h
+        JOIN public.user_roles r ON r.host_profile_id=h.user_id
+        WHERE h.user_id=NEW.host_id AND h.application_status='approved'
+            AND h.city=ANY(NEW.cities) FOR SHARE;
         IF NOT FOUND THEN
             RAISE EXCEPTION 'Host approval required' USING ERRCODE='23514';
         END IF;
