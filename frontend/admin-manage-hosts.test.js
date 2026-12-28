@@ -11,8 +11,8 @@ const data = window.AII_HOST_DATA;
 const { renderHosts } = window.AII_ADMIN_HOSTS;
 
 const DETAILS = {
-  full_name: "משפחת בדיקה", phone: "0521112233", city: "אשדוד", neighborhood: "", children_count: 1,
-  english_level: "basic", capacity: 2, allowed_meals: ["friday_dinner"], kashrut_level: "kosher", sleeping: true, about: ""
+  full_name: "משפחת בדיקה", phone: "0521112233", city: "אשדוד", neighborhood: null, address: "רחוב הדוגמה 7",
+  capacity: 2, allowed_meals: ["friday_dinner"], kashrut_level: "kosher", sleeping: true, about_family: null
 };
 const ids = async (query) => (await data.searchHosts(query)).map((host) => host.id);
 
@@ -24,6 +24,13 @@ test("the host list has active and suspended hosts, without undecided or rejecte
   assert.deepEqual([...statuses].sort(), ["approved", "suspended"]);
   const listed = await ids("");
   assert.ok(!listed.includes(pending.id) && !listed.includes(rejected.id));
+});
+
+test("the demo hosts have exactly the fields of the form and pass its validation", async () => {
+  for (const { id, user_id, application_status, ...details } of await data.searchHosts("הדגמה")) {
+    assert.deepEqual(Object.keys(details).sort(), Object.keys(DETAILS).sort(), id);
+    assert.deepEqual(window.AII_HOST_FORM.validate(details), {}, id);
+  }
 });
 
 test("an approved family appears in the host list", async () => {
@@ -63,9 +70,9 @@ test("each host shows its details, status and an edit action", () => {
     { ...DETAILS, id: "a", application_status: "approved" },
     { ...DETAILS, id: "b", application_status: "suspended", full_name: "<img src=x>" }
   ]);
-  for (const text of ["משפחת בדיקה", "אשדוד", "0521112233", "פעיל", "מושעה"]) assert.ok(html.includes(text), text);
+  for (const text of ["משפחת בדיקה", "אשדוד", "רחוב הדוגמה 7", "0521112233", "פעיל", "מושעה"]) assert.ok(html.includes(text), text);
   assert.equal(html.match(/data-edit="/g).length, 2);
-  assert.doesNotMatch(html, /<img/);
+  assert.doesNotMatch(html, /<img|ילדים|אנגלית|undefined|null/);
 });
 
 test("a search without results says so", () => {
