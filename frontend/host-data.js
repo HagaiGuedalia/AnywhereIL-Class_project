@@ -16,9 +16,9 @@
     },
     {
       id: "demo-3", user_id: "dev_host", application_status: "approved", full_name: "משפחת הדגמה ג", phone: "0500000003",
-      city: "ירושלים", neighborhood: "קטמון", children_count: 3, english_level: "native", capacity: 4,
+      city: "ירושלים", neighborhood: "קטמון", address: "רחוב הדוגמה 3", capacity: 4,
       allowed_meals: ["friday_dinner", "saturday_lunch", "seuda_shlishit"], kashrut_level: "kosher", sleeping: true,
-      about: "אוהבים שולחן שבת מלא באורחים."
+      about_family: "אוהבים שולחן שבת מלא באורחים."
     }
   ];
   let nextId = hosts.length + 1;
