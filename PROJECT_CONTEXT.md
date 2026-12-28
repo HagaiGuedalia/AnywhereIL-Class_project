@@ -49,3 +49,4 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 - AB#282 (story 179, pending deployment) · Define Supabase roles, institutions and guest profiles in database/001_guests.sql.
 - AB#283 (story 179, pending deployment) · Add host applications and single-use invitations in database/002_hosts.sql.
 - AB#284 (story 179, pending deployment) · Model grouped hosting requests and host visibility in database/003_requests.sql.
+- AB#285 (story 179, pending deployment) · Enforce matching and completed-stay feedback in database/004_matching.sql.
