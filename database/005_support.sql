@@ -3,7 +3,7 @@ BEGIN;
 CREATE TABLE public.support_tickets (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id uuid REFERENCES auth.users(id),
-    contact_email text CHECK (contact_email ~ '^[^[:space:]@]+@[^[:space:]@]+$'),
+    contact_email text CHECK (contact_email ~ '^[^[:space:]@]+@[[:alnum:]]([[:alnum:]-]*[[:alnum:]])?([.][[:alnum:]]([[:alnum:]-]*[[:alnum:]])?)+$'),
     CHECK (num_nonnulls(user_id,contact_email)=1),
     subject text NOT NULL CHECK (length(btrim(subject)) BETWEEN 1 AND 200),
     message text NOT NULL CHECK (length(btrim(message)) BETWEEN 1 AND 5000),
