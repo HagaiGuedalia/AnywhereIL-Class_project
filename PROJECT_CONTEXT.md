@@ -48,3 +48,4 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 - 2026-12-27: `main` reset to the Docker + Supabase baseline (PR #15). The full system was moved to `reference/full-system`. Restored the record-count feature (AB#256) and this file. Shortened the work plan.
 - AB#282 (story 179, pending deployment) · Define Supabase roles, institutions and guest profiles in database/001_guests.sql.
 - AB#283 (story 179, pending deployment) · Add host applications and single-use invitations in database/002_hosts.sql.
+- AB#284 (story 179, pending deployment) · Model grouped hosting requests and host visibility in database/003_requests.sql.
