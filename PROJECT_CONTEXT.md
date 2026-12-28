@@ -20,7 +20,7 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 | AI | Backend LLM API (planned, with deterministic fallback) | `backend/`, API key in `.env` only |
 | Sign-in | Google through Supabase Auth (planned) | |
 | Run | Docker Compose | `docker compose up --build` |
-| CI | GitHub Actions, check `backend-tests` | `.github/workflows/ci.yml` |
+| CI | GitHub Actions on every PR and push to main, including frontend tests in `backend-tests`. Database PRs also run `postgres-tests` | `.github/workflows/ci.yml` |
 
 - `demo_app/` is the Google AI Studio prototype. It's for reference only and isn't part of the running system.
 - The branch `reference/full-system` holds the earlier full system (SQLite, local sign-in). Use it only as a reference. Don't merge it back.
