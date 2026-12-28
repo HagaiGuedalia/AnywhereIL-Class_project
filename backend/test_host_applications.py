@@ -5,14 +5,16 @@ from pydantic import ValidationError
 from host_applications import HostApplication, field_errors
 
 VALID = {
-    "family_name": "משפחת לוי",
+    "full_name": "משפחת לוי",
+    "phone": "0501234567",
     "city": "בית שמש",
     "neighborhood": "שיינפלד",
     "children_count": 4,
     "english_level": "fluent",
-    "max_guests": 3,
-    "meals_offered": ["friday_dinner", "shabbat_lunch"],
-    "can_sleep": True,
+    "capacity": 3,
+    "allowed_meals": ["friday_dinner", "saturday_lunch"],
+    "kashrut_level": "kosher",
+    "sleeping": True,
     "about": "אוהבים לארח סטודנטים ועולים חדשים.",
 }
 OPTIONAL = {"neighborhood", "about"}
@@ -45,23 +47,23 @@ class HostApplicationTests(unittest.TestCase):
         self.assertEqual({key: application.get(key) for key in OPTIONAL}, {"neighborhood": "", "about": ""})
 
     def test_blank_required_text_is_reported_as_missing(self):
-        for field in ("family_name", "city"):
+        for field in ("full_name", "phone", "city"):
             for value in ("", "   "):
                 with self.subTest(field=field, value=value):
                     self.assertEqual(errors_for(**{field: value}), {field: "שדה חובה"})
 
     def test_surrounding_spaces_are_removed(self):
-        application = HostApplication.model_validate({**VALID, "family_name": "  משפחת לוי  "})
-        self.assertEqual(application.model_dump().get("family_name"), "משפחת לוי")
+        application = HostApplication.model_validate({**VALID, "full_name": "  משפחת לוי  "})
+        self.assertEqual(application.model_dump().get("full_name"), "משפחת לוי")
 
     def test_text_length_limits(self):
-        for field, limit in {"family_name": 100, "city": 100, "neighborhood": 100, "about": 1000}.items():
+        for field, limit in {"full_name": 120, "city": 100, "neighborhood": 100, "about": 1000}.items():
             with self.subTest(field=field):
                 self.assertEqual(errors_for(**{field: "א" * limit}), {})
                 self.assertEqual(errors_for(**{field: "א" * (limit + 1)}), {field: f"אפשר להזין עד {limit} תווים"})
 
     def test_number_limits(self):
-        for field, low, high in (("children_count", 0, 20), ("max_guests", 1, 20)):
+        for field, low, high in (("children_count", 0, 20), ("capacity", 1, 20)):
             message = f"יש להזין מספר שלם בין {low} ל-{high}"
             for value in (low, high):
                 with self.subTest(field=field, value=value):
@@ -70,22 +72,32 @@ class HostApplicationTests(unittest.TestCase):
                 with self.subTest(field=field, value=value):
                     self.assertEqual(errors_for(**{field: value}), {field: message})
 
+    def test_phone_is_saved_without_separators(self):
+        for typed, saved in (("050-123 4567", "0501234567"), ("+972 (50) 123-4567", "+972501234567")):
+            with self.subTest(typed=typed):
+                self.assertEqual(HostApplication.model_validate({**VALID, "phone": typed}).phone, saved)
+
+    def test_invalid_phone_is_rejected(self):
+        for value in ("123456", "1" * 16, "050-abc-4567", "050+1234567"):
+            with self.subTest(value=value):
+                self.assertEqual(errors_for(phone=value), {"phone": "יש להזין מספר טלפון תקין"})
+
     def test_choices_outside_the_list_are_rejected(self):
-        for field, value in (("english_level", "expert"), ("meals_offered", ["breakfast"])):
+        for field, value in (("english_level", "expert"), ("kashrut_level", "vegan"), ("allowed_meals", ["breakfast"])):
             with self.subTest(field=field):
                 self.assertEqual(errors_for(**{field: value}), {field: "יש לבחור ערך מהרשימה"})
 
     def test_at_least_one_meal_is_required(self):
-        self.assertEqual(errors_for(meals_offered=[]), {"meals_offered": "יש לבחור לפחות סעודה אחת"})
+        self.assertEqual(errors_for(allowed_meals=[]), {"allowed_meals": "יש לבחור לפחות סעודה אחת"})
 
     def test_repeated_meal_is_kept_once(self):
-        application = HostApplication.model_validate({**VALID, "meals_offered": ["shabbat_lunch", "shabbat_lunch"]})
-        self.assertEqual(application.model_dump().get("meals_offered"), ["shabbat_lunch"])
+        application = HostApplication.model_validate({**VALID, "allowed_meals": ["saturday_lunch", "saturday_lunch"]})
+        self.assertEqual(application.model_dump().get("allowed_meals"), ["saturday_lunch"])
 
     def test_sleeping_place_must_be_yes_or_no(self):
         for value in ("maybe", 1, None):
             with self.subTest(value=value):
-                self.assertEqual(errors_for(can_sleep=value), {"can_sleep": "יש לבחור כן או לא"})
+                self.assertEqual(errors_for(sleeping=value), {"sleeping": "יש לבחור כן או לא"})
 
     def test_applicant_cannot_set_fields_that_are_not_in_the_form(self):
         for field, value in (("status", "approved"), ("role", "host"), ("observance", "dati_leumi")):
@@ -93,7 +105,7 @@ class HostApplicationTests(unittest.TestCase):
                 self.assertEqual(errors_for(**{field: value}), {field: "שדה לא מוכר"})
 
     def test_all_invalid_fields_are_reported_together(self):
-        self.assertEqual(errors_for(city="", max_guests=0).keys(), {"city", "max_guests"})
+        self.assertEqual(errors_for(city="", capacity=0).keys(), {"city", "capacity"})
 
     def test_messages_do_not_repeat_what_was_typed(self):
         errors = errors_for(english_level="private text")
