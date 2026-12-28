@@ -9,7 +9,6 @@ VALID = {
     "city": "בית שמש",
     "neighborhood": "שיינפלד",
     "children_count": 4,
-    "observance": "dati_leumi",
     "english_level": "fluent",
     "max_guests": 3,
     "meals_offered": ["friday_dinner", "shabbat_lunch"],
@@ -72,7 +71,7 @@ class HostApplicationTests(unittest.TestCase):
                     self.assertEqual(errors_for(**{field: value}), {field: message})
 
     def test_choices_outside_the_list_are_rejected(self):
-        for field, value in (("observance", "other"), ("english_level", "expert"), ("meals_offered", ["breakfast"])):
+        for field, value in (("english_level", "expert"), ("meals_offered", ["breakfast"])):
             with self.subTest(field=field):
                 self.assertEqual(errors_for(**{field: value}), {field: "יש לבחור ערך מהרשימה"})
 
@@ -89,7 +88,7 @@ class HostApplicationTests(unittest.TestCase):
                 self.assertEqual(errors_for(can_sleep=value), {"can_sleep": "יש לבחור כן או לא"})
 
     def test_applicant_cannot_set_fields_that_are_not_in_the_form(self):
-        for field, value in (("status", "approved"), ("role", "host")):
+        for field, value in (("status", "approved"), ("role", "host"), ("observance", "dati_leumi")):
             with self.subTest(field=field):
                 self.assertEqual(errors_for(**{field: value}), {field: "שדה לא מוכר"})
 
@@ -97,8 +96,8 @@ class HostApplicationTests(unittest.TestCase):
         self.assertEqual(errors_for(city="", max_guests=0).keys(), {"city", "max_guests"})
 
     def test_messages_do_not_repeat_what_was_typed(self):
-        errors = errors_for(observance="private text")
-        self.assertIn("observance", errors)
+        errors = errors_for(english_level="private text")
+        self.assertIn("english_level", errors)
         self.assertNotIn("private text", str(errors))
 
 
