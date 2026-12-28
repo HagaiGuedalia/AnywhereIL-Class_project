@@ -10,4 +10,28 @@ values (decode(repeat('11',32),'hex'),:admin,now()+interval '1 day',:host);
 -- fails 23514
 update host_invitations set used_by=null where used_by is not null;
 -- next
+update host_profiles set address='1 Test St', neighborhood='North', about_family='Family';
+set role authenticated;
+select 1/(1-count(*)) from host_profiles;
+reset role;
+-- fails 23503
+insert into user_roles(user_id,role) values (:host,'host');
+-- fails 23514
 update host_profiles set application_status='approved';
+-- fails 23503
+update host_profiles set application_status='approved', approved_by=:guest;
+-- fails 23514
+update host_profiles set allowed_meals='{friday_dinner,friday_dinner}';
+-- next
+update host_profiles set application_status='approved', approved_by=:admin;
+insert into user_roles(user_id,role) values (:host,'host');
+-- fails 23503
+update host_profiles set application_status='suspended';
+-- next
+delete from user_roles where user_id=:host;
+update host_profiles set application_status='suspended';
+-- fails 23503
+insert into user_roles(user_id,role) values (:host,'host');
+-- next
+update host_profiles set application_status='approved';
+insert into user_roles(user_id,role) values (:host,'host');
