@@ -14,5 +14,9 @@
     return structuredClone(host);
   }
 
-  window.AII_HOST_DATA = { submitApplication: submitApplication };
+  window.AII_HOST_DATA = {
+    submitApplication: submitApplication,
+    listApplications: async function () { return []; },
+    decideApplication: async function () { return {}; }
+  };
 })();
