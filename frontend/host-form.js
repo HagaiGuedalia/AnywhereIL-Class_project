@@ -8,12 +8,8 @@
     { name: "full_name", label: "שם המשפחה", type: "text", required: true, max: 120, autocomplete: "name" },
     { name: "phone", label: "טלפון", type: "tel", required: true, autocomplete: "tel" },
     { name: "city", label: "עיר", type: "text", required: true, max: 100, autocomplete: "address-level2" },
-    { name: "neighborhood", label: "שכונה", type: "text", max: 100 },
-    { name: "children_count", label: "מספר ילדים", type: "number", required: true, min: 0, max: 20 },
-    {
-      name: "english_level", label: "רמת אנגלית", type: "select", required: true,
-      options: [["native", "שפת אם"], ["fluent", "שוטפת"], ["conversational", "שיחה"], ["basic", "בסיסית"]]
-    },
+    { name: "neighborhood", label: "שכונה", type: "text", max: 120 },
+    { name: "address", label: "כתובת", type: "text", max: 300, autocomplete: "street-address" },
     { name: "capacity", label: "כמה אורחים אפשר לארח", type: "number", required: true, min: 1, max: 20 },
     {
       name: "kashrut_level", label: "כשרות", type: "select", required: true,
@@ -24,7 +20,7 @@
       options: [["friday_dinner", "ליל שבת"], ["saturday_lunch", "סעודת שבת בצהריים"], ["seuda_shlishit", "סעודה שלישית"]]
     },
     { name: "sleeping", label: "יש מקום לינה?", type: "boolean", required: true, options: [["yes", "כן"], ["no", "לא"]] },
-    { name: "about", label: "עלינו", type: "textarea", max: 1000 }
+    { name: "about_family", label: "עלינו", type: "textarea", max: 2000 }
   ];
 
   function escapeHtml(value) {
@@ -47,14 +43,15 @@
       else if (field.type === "number") values[field.name] = first === "" ? null : Number(first);
       else if (field.type === "boolean") values[field.name] = first === "" ? null : first === "yes";
       else if (field.type === "tel") values[field.name] = first.replace(/[\s()-]/g, "");
-      else values[field.name] = first;
+      // The table refuses empty text, so an optional field that was left empty is null.
+      else values[field.name] = first === "" && !field.required ? null : first;
     });
     return values;
   }
 
-  function fieldError(field, value) {
+  function fieldError(field, value, values) {
     if (field.type === "checkboxes") {
-      if (!value || !value.length) return "יש לבחור לפחות סעודה אחת";
+      if (!value || !value.length) return values.sleeping === true ? "" : "יש לבחור לפחות סעודה אחת, אלא אם יש מקום לינה";
     } else if (value === "" || value === null || value === undefined) {
       return field.required ? REQUIRED : "";
     }
@@ -75,7 +72,7 @@
   function validate(values) {
     const errors = {};
     FIELDS.forEach(function (field) {
-      const message = fieldError(field, values[field.name]);
+      const message = fieldError(field, values[field.name], values);
       if (message) errors[field.name] = message;
     });
     return errors;

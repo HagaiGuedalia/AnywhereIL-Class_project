@@ -10,17 +10,17 @@
   };
 
   function renderDetails(host) {
+    const meals = host.allowed_meals.map((meal) => form.optionLabel("allowed_meals", meal)).join(", ");
     const rows = [
       ["טלפון", '<span dir="ltr">' + escapeHtml(host.phone) + "</span>"],
       ["עיר", escapeHtml(host.city + (host.neighborhood ? ", " + host.neighborhood : ""))],
-      ["ילדים", escapeHtml(host.children_count)],
-      ["אנגלית", escapeHtml(form.optionLabel("english_level", host.english_level))],
       ["אורחים", "עד " + escapeHtml(host.capacity)],
       ["כשרות", escapeHtml(form.optionLabel("kashrut_level", host.kashrut_level))],
-      ["סעודות", escapeHtml(host.allowed_meals.map((meal) => form.optionLabel("allowed_meals", meal)).join(", "))],
+      ["סעודות", escapeHtml(meals || "ללא סעודות")],
       ["לינה", host.sleeping ? "יש" : "אין"]
     ];
-    if (host.about) rows.push(["עלינו", escapeHtml(host.about)]);
+    if (host.address) rows.push(["כתובת", escapeHtml(host.address)]);
+    if (host.about_family) rows.push(["עלינו", escapeHtml(host.about_family)]);
     return (
       '<dl class="host-details">' +
       rows.map((row) => "<div><dt>" + row[0] + "</dt><dd>" + row[1] + "</dd></div>").join("") +
