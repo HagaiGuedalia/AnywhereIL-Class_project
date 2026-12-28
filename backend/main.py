@@ -72,3 +72,15 @@ def create_check(item: CheckItem):
         raise
     except Exception:
         raise HTTPException(status_code=500, detail="Database write failed")
+
+
+@app.get("/checks/count")
+def count_checks():
+    client = get_supabase()
+    try:
+        result = client.table("infra_checks").select("id", count="exact", head=True).execute()
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Database count failed") from exc
+    if result.count is None:
+        raise HTTPException(status_code=500, detail="Database count unavailable")
+    return {"count": result.count}

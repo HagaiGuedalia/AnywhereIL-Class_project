@@ -3,6 +3,12 @@
 
   const API_BASE = "http://localhost:8000";
   const ROLE_STORAGE_KEY = "aii_preview_role";
+  const DEV_USER_IDS = {
+    visitor: null,
+    guest: "dev_guest",
+    host: "dev_host",
+    admin: "dev_admin"
+  };
 
   let navConfig = null;
   let currentRole = "visitor";
@@ -15,6 +21,20 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
+  }
+
+  function buildAuthState(role) {
+    const userId = DEV_USER_IDS[role] || null;
+    const isAuthenticated = role !== "visitor";
+    return {
+      role: role,
+      userId: userId,
+      isAuthenticated: isAuthenticated,
+      source: "dev-switcher",
+      headers: isAuthenticated
+        ? { "X-Dev-Role": role, "X-Dev-User-Id": userId }
+        : {}
+    };
   }
 
   function getStoredRole() {
@@ -33,11 +53,16 @@
   function setRole(role) {
     if (!navConfig || !navConfig.roles[role]) return;
     currentRole = role;
+    window.AII_AUTH = buildAuthState(role);
     try {
       sessionStorage.setItem(ROLE_STORAGE_KEY, role);
     } catch (_) {
       // Ignore storage restrictions
     }
+    document.dispatchEvent(
+      new CustomEvent("aii:auth-changed", { detail: window.AII_AUTH })
+    );
+
     const roleSelect = document.getElementById("role-switcher");
     if (roleSelect && roleSelect.value !== role) {
       roleSelect.value = role;
@@ -52,13 +77,23 @@
     if (!routeDef || !routeDef.roles.includes(currentRole)) {
       navigateTo(navConfig.roles[currentRole].defaultRoute || "home", true);
     } else {
-      renderCurrentView();
+      renderCurrentView(false);
     }
   }
 
   function getRouteFromHash() {
     const raw = (window.location.hash || "#home").replace(/^#\/?/, "").trim();
     return raw || "home";
+  }
+
+  function focusMainContent() {
+    const main = document.getElementById("main-content");
+    if (main) {
+      main.focus();
+      if (typeof main.scrollIntoView === "function") {
+        main.scrollIntoView({ behavior: "auto", block: "start" });
+      }
+    }
   }
 
   function closeMobileMenu() {
@@ -106,8 +141,44 @@
     if (mobileNav) mobileNav.innerHTML = html;
   }
 
+  function getRoleCtas(role) {
+    const map = {
+      visitor: [
+        { route: "request", label: "אני מחפש/ת אירוח", cls: "btn btn-primary" },
+        { route: "host-apply", label: "אנחנו רוצים לארח", cls: "btn btn-secondary" }
+      ],
+      guest: [
+        { route: "request", label: "הגשת בקשת אירוח", cls: "btn btn-primary" },
+        { route: "my-requests", label: "הבקשות שלי", cls: "btn btn-secondary" }
+      ],
+      host: [
+        { route: "host-matches", label: "בקשות מתאימות לאירוח", cls: "btn btn-primary" },
+        { route: "host-schedule", label: "לוח אירוחים", cls: "btn btn-secondary" }
+      ],
+      admin: [
+        { route: "admin-requests", label: "דשבורד בקשות", cls: "btn btn-primary" },
+        { route: "admin-hosts", label: "אישור וניהול מארחים", cls: "btn btn-secondary" }
+      ]
+    };
+    return map[role] || map.visitor;
+  }
+
   function renderHomeView() {
     const roleDef = navConfig.roles[currentRole];
+    const ctaHtml = getRoleCtas(currentRole)
+      .map(function (cta) {
+        return (
+          '<a class="' +
+          escapeHtml(cta.cls) +
+          '" href="#' +
+          escapeHtml(cta.route) +
+          '">' +
+          escapeHtml(cta.label) +
+          "</a>"
+        );
+      })
+      .join("");
+
     const quickCards = roleDef.nav
       .filter(function (item) {
         return item.route !== "home";
@@ -138,8 +209,7 @@
       "<h1>בכל מקום בישראל · Anywhere in Israel</h1>" +
       "<p>פלטפורמה קהילתית ללא מטרות רווח המחברת בין אורחים (סטודנטים, עולים חדשים וחיילים בודדים) למשפחות מארחות לשבתות וחגים ברחבי הארץ.</p>" +
       '<div class="cta-row">' +
-      '<a class="btn btn-primary" href="#request">אני מחפש/ת אירוח</a>' +
-      '<a class="btn btn-secondary" href="#host-apply">אנחנו רוצים לארח</a>' +
+      ctaHtml +
       "</div>" +
       "</section>" +
       '<section aria-label="גישה מהירה לפי תפקיד">' +
@@ -157,7 +227,9 @@
       '<input id="infra-note" placeholder="הערה קצרה" value="בדיקת תשתית" aria-label="הערה קצרה" />' +
       '<button type="button" class="btn btn-navy" id="btn-send-check">שלח ל-DB</button>' +
       '<button type="button" class="btn btn-secondary" id="btn-load-checks">רענן רשומות</button>' +
+      '<button type="button" class="btn btn-secondary" id="countButton">ספור רשומות</button>' +
       "</div>" +
+      '<div role="status" id="countResult" class="field-hint"></div>' +
       '<pre class="status-output" id="infra-output">בודק חיבור ל-Backend...</pre>' +
       "</section>"
     );
@@ -209,7 +281,29 @@
     const out = document.getElementById("infra-output");
     const btnSend = document.getElementById("btn-send-check");
     const btnLoad = document.getElementById("btn-load-checks");
+    const btnCount = document.getElementById("countButton");
+    const countResult = document.getElementById("countResult");
     if (!out) return;
+
+    if (btnCount && countResult) {
+      btnCount.addEventListener("click", async function () {
+        btnCount.disabled = true;
+        countResult.textContent = "סופר רשומות…";
+        try {
+          const res = await fetch(API_BASE + "/checks/count", { cache: "no-store" });
+          if (!res.ok) throw new Error("Count failed");
+          const data = await res.json();
+          if (!Number.isSafeInteger(data.count) || data.count < 0) {
+            throw new Error("Invalid count");
+          }
+          countResult.textContent = "מספר הרשומות הכולל: " + data.count;
+        } catch (_) {
+          countResult.textContent = "לא ניתן לספור רשומות כרגע. נסו שוב.";
+        } finally {
+          btnCount.disabled = false;
+        }
+      });
+    }
 
     if (btnLoad) {
       btnLoad.addEventListener("click", async function () {
@@ -253,7 +347,7 @@
       });
   }
 
-  function renderCurrentView() {
+  function renderCurrentView(shouldScrollTop) {
     const main = document.getElementById("main-content");
     if (!main || !navConfig) return;
 
@@ -276,6 +370,10 @@
 
     renderNavMenus();
     closeMobileMenu();
+
+    if (shouldScrollTop !== false && typeof window.scrollTo === "function") {
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
   }
 
   function navigateTo(route, replaceHash) {
@@ -289,13 +387,21 @@
         return;
       }
     }
-    renderCurrentView();
+    renderCurrentView(true);
   }
 
   function bindGlobalEvents() {
     const toggle = document.getElementById("mobile-menu-toggle");
     if (toggle) {
       toggle.addEventListener("click", toggleMobileMenu);
+    }
+
+    const skipLink = document.querySelector(".skip-link");
+    if (skipLink) {
+      skipLink.addEventListener("click", function (e) {
+        e.preventDefault();
+        focusMainContent();
+      });
     }
 
     const roleSelect = document.getElementById("role-switcher");
@@ -306,8 +412,13 @@
     }
 
     window.addEventListener("hashchange", function () {
-      currentRoute = getRouteFromHash();
-      renderCurrentView();
+      const next = getRouteFromHash();
+      if (next === "main-content") {
+        focusMainContent();
+        return;
+      }
+      currentRoute = next;
+      renderCurrentView(true);
     });
 
     document.addEventListener("keydown", function (e) {
@@ -348,7 +459,8 @@
       };
     }
 
-    currentRoute = getRouteFromHash();
+    const initialHash = getRouteFromHash();
+    currentRoute = initialHash === "main-content" ? "home" : initialHash;
     bindGlobalEvents();
     setRole(getStoredRole());
 
