@@ -31,7 +31,7 @@ test("a host cannot change the approval status or the owner of the profile", asy
   assert.deepEqual(await data.getMyProfile("dev_host"), before);
 });
 
-test("saving for a user without an approved profile is refused", async () => {
+test("saving for a user without a profile is refused", async () => {
   const profile = await data.getMyProfile("dev_host");
   await assert.rejects(() => data.saveMyProfile("dev_guest", profile));
   await assert.rejects(() => data.saveMyProfile(null, profile));
