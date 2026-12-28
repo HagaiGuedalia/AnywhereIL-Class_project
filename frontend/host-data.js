@@ -1,4 +1,4 @@
-// Demo data for the host screens. Kept in memory only, until the API (AB#271, AB#273, AB#276) replaces it.
+// Demo data for the host screens. Kept in memory only, until the API (AB#271, AB#273, AB#276, AB#278) replaces it.
 (function () {
   "use strict";
 
@@ -19,6 +19,11 @@
       city: "ירושלים", neighborhood: "קטמון", children_count: 3, english_level: "native", capacity: 4,
       allowed_meals: ["friday_dinner", "saturday_lunch", "seuda_shlishit"], kashrut_level: "kosher", sleeping: true,
       about: "אוהבים שולחן שבת מלא באורחים."
+    },
+    {
+      id: "demo-4", application_status: "suspended", full_name: "משפחת הדגמה ד", phone: "0500000004", city: "חיפה",
+      neighborhood: "", children_count: 1, english_level: "conversational", capacity: 2,
+      allowed_meals: ["saturday_lunch"], kashrut_level: "any", sleeping: false, about: ""
     }
   ];
   let nextId = hosts.length + 1;
@@ -64,13 +69,43 @@
     return structuredClone(host);
   }
 
+  function isHost(host) {
+    return host.application_status === "approved" || host.application_status === "suspended";
+  }
+
+  async function searchHosts(query) {
+    const text = String(query || "").trim().toLowerCase();
+    const phone = text.replace(/[\s()-]/g, "");
+    return structuredClone(
+      hosts.filter(function (host) {
+        const matches =
+          host.full_name.toLowerCase().includes(text) ||
+          host.city.toLowerCase().includes(text) ||
+          (phone !== "" && host.phone.includes(phone));
+        return isHost(host) && matches;
+      })
+    );
+  }
+
+  // Without an id a new active host is added. Editing never changes the status.
+  async function saveHost(id, values) {
+    let host = hosts.find((item) => item.id === id);
+    if (id === null) {
+      host = { id: "demo-" + nextId++, application_status: "approved" };
+      hosts.push(host);
+    }
+    if (!host || !isHost(host)) throw new Error("Host not found");
+    Object.assign(host, formDetails(values));
+    return structuredClone(host);
+  }
+
   window.AII_HOST_DATA = {
     submitApplication: submitApplication,
     listApplications: listApplications,
     decideApplication: decideApplication,
     getMyProfile: getMyProfile,
     saveMyProfile: saveMyProfile,
-    searchHosts: async function () { return []; },
-    saveHost: async function () { return {}; }
+    searchHosts: searchHosts,
+    saveHost: saveHost
   };
 })();

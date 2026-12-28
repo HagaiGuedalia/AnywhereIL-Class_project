@@ -1,4 +1,4 @@
-// Admin screen for host applications (AB#274).
+// Admin screen for host applications (AB#274) and hosts (AB#279).
 (function () {
   "use strict";
 
@@ -44,7 +44,7 @@
       .join("");
   }
 
-  function mountApplications(section) {
+  function mountApplications(section, onDecision) {
     section.innerHTML =
       '<h2 tabindex="-1">בקשות שמחכות לבדיקה</h2><p role="status" class="form-status"></p><div class="host-list"></div>';
     const heading = section.querySelector("h2");
@@ -75,6 +75,7 @@
       try {
         await window.AII_HOST_DATA.decideApplication(item.dataset.id, decision);
         status.textContent = "הבקשה של " + item.dataset.name + DECISIONS[decision].done;
+        onDecision();
       } catch (_) {
         status.textContent = "ההחלטה לא נשמרה. הרשימה נטענה מחדש, אפשר לנסות שוב.";
       }
@@ -96,13 +97,97 @@
     return load();
   }
 
-  function mountAdminHosts(root) {
-    root.innerHTML =
-      "<h1>אישור וניהול מארחים</h1>" + form.DEMO_NOTICE + '<section class="card" id="host-applications"></section>';
-    mountApplications(root.querySelector("#host-applications"));
+  function renderHosts(hosts) {
+    if (!hosts.length) return "<p>לא נמצאו מארחים.</p>";
+    return hosts
+      .map(function (host) {
+        const label = host.application_status === "suspended" ? "מושעה" : "פעיל";
+        return (
+          '<article class="host-item"><h3>' + escapeHtml(host.full_name) +
+          ' <span class="story-pill">' + label + "</span></h3>" + renderDetails(host) +
+          '<button type="button" class="btn btn-secondary" data-edit="' + escapeHtml(host.id) +
+          '" aria-label="עריכת ' + escapeHtml(host.full_name) + '">עריכה</button></article>'
+        );
+      })
+      .join("");
   }
 
-  window.AII_ADMIN_HOSTS = { renderApplications: renderApplications, renderHosts: function () { return ""; } };
+  // Returns a function that refreshes the list.
+  function mountHostManager(section) {
+    section.innerHTML =
+      '<h2 tabindex="-1">מארחים</h2><p role="status" class="form-status"></p><div id="host-browser">' +
+      '<form role="search" class="form-row"><label for="host-search">חיפוש לפי שם, עיר או טלפון</label>' +
+      '<input id="host-search" type="search" /><button type="submit" class="btn btn-navy">חיפוש</button>' +
+      '<button type="button" class="btn btn-secondary" data-add>הוספת מארח</button></form>' +
+      '<div class="host-list"></div></div><div id="host-editor" hidden></div>';
+    const heading = section.querySelector("h2");
+    const status = section.querySelector('[role="status"]');
+    const browser = section.querySelector("#host-browser");
+    const editor = section.querySelector("#host-editor");
+    const search = section.querySelector("#host-search");
+    const list = section.querySelector(".host-list");
+    let shown = [];
+
+    async function load() {
+      try {
+        shown = await window.AII_HOST_DATA.searchHosts(search.value);
+        list.innerHTML = renderHosts(shown);
+      } catch (_) {
+        list.innerHTML = "<p>לא ניתן לטעון את המארחים. אפשר ללחוץ שוב על חיפוש.</p>";
+      }
+    }
+
+    function closeEditor(message) {
+      editor.hidden = true;
+      editor.innerHTML = "";
+      browser.hidden = false;
+      status.textContent = message;
+      heading.focus();
+    }
+
+    function openEditor(host) {
+      status.textContent = "";
+      browser.hidden = true;
+      editor.hidden = false;
+      editor.innerHTML =
+        '<h3 tabindex="-1">' + (host ? "עריכת " + escapeHtml(host.full_name) : "הוספת מארח") + "</h3><form novalidate>" +
+        form.renderFields(host) +
+        '<div class="cta-row"><button type="submit" class="btn btn-primary">שמירה</button>' +
+        '<button type="button" class="btn btn-secondary" data-cancel>ביטול</button></div>' +
+        '<p role="status" class="form-status"></p></form>';
+      editor.querySelector("[data-cancel]").addEventListener("click", () => closeEditor(""));
+      form.bindForm(editor.querySelector("form"), async function (values) {
+        const saved = await window.AII_HOST_DATA.saveHost(host ? host.id : null, values);
+        await load();
+        closeEditor("הפרטים של " + saved.full_name + " נשמרו.");
+      });
+      editor.querySelector("h3").focus();
+    }
+
+    browser.addEventListener("submit", function (event) {
+      event.preventDefault();
+      status.textContent = "";
+      load();
+    });
+    browser.addEventListener("click", function (event) {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.dataset.edit) openEditor(shown.find((host) => host.id === button.dataset.edit));
+      else if ("add" in button.dataset) openEditor(null);
+    });
+    load();
+    return load;
+  }
+
+  function mountAdminHosts(root) {
+    root.innerHTML =
+      "<h1>אישור וניהול מארחים</h1>" + form.DEMO_NOTICE + '<section class="card" id="host-applications"></section>' +
+      '<section class="card" id="host-manager"></section>';
+    const refreshHosts = mountHostManager(root.querySelector("#host-manager"));
+    mountApplications(root.querySelector("#host-applications"), refreshHosts);
+  }
+
+  window.AII_ADMIN_HOSTS = { renderApplications: renderApplications, renderHosts: renderHosts };
   window.AII_SCREENS = window.AII_SCREENS || {};
   window.AII_SCREENS["admin-hosts"] = mountAdminHosts;
 })();
