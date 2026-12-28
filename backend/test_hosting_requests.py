@@ -6,6 +6,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 import main
+from requests_router import DEV_USER_UUIDS
 
 
 class FakeResponse:
@@ -18,6 +19,7 @@ class FakeTable:
         self.storage = storage
         self.fail_on = fail_on
         self._city_filter = None
+        self._pending_insert = None
 
     def insert(self, record):
         self._pending_insert = dict(record)
@@ -33,26 +35,28 @@ class FakeTable:
     def limit(self, _n):
         return self
 
-    def eq(self, col, val):
-        if col == "city":
-            self._city_filter = val
+    def contains(self, col, vals):
+        if col == "cities" and vals:
+            self._city_filter = vals[0]
         return self
 
     def execute(self):
-        if self.fail_on == "insert" and getattr(self, "_pending_insert", None) is not None:
+        if self.fail_on == "insert" and self._pending_insert is not None:
             raise RuntimeError("secret-db-connection-string-should-never-leak")
-        if self.fail_on == "select" and getattr(self, "_pending_insert", None) is None:
+        if self.fail_on == "select" and self._pending_insert is None:
             raise RuntimeError("secret-db-read-error-should-never-leak")
 
-        if getattr(self, "_pending_insert", None) is not None:
+        if self._pending_insert is not None:
             row = dict(self._pending_insert)
-            row["id"] = len(self.storage) + 1
+            idx = len(self.storage) + 1
+            row["id"] = f"11111111-1111-4000-8000-00000000000{idx}"
+            row.setdefault("request_group_id", f"22222222-2222-4000-8000-00000000000{idx}")
             self.storage.append(row)
             return FakeResponse([row])
 
         rows = list(self.storage)
         if self._city_filter:
-            rows = [r for r in rows if r.get("city") == self._city_filter]
+            rows = [r for r in rows if self._city_filter in (r.get("cities") or [])]
         return FakeResponse(rows)
 
 
@@ -62,7 +66,8 @@ class FakeSupabase:
         self.fail_on = fail_on
 
     def table(self, name):
-        assert name == "hosting_requests"
+        # Must match database/003_requests.sql table name (AB#179)
+        assert name == "requests"
         return FakeTable(self.storage, fail_on=self.fail_on)
 
 
@@ -77,35 +82,37 @@ class HostingRequestApiTests(unittest.TestCase):
     def tearDown(self):
         main.app.dependency_overrides.clear()
 
-    def test_submit_valid_request_with_meals_and_sleeping_returns_confirmation_and_host_card(self):
+    def test_submit_valid_request_aligned_with_179_schema_returns_host_card(self):
         payload = {
-            "guest_name": "נועה כהן",
-            "guest_type": "student",
-            "city": "ירושלים",
+            "cities": ["ירושלים"],
             "hosting_date": self.future_date,
             "guests_count": 2,
-            "meals": ["friday_dinner", "shabbat_lunch"],
-            "needs_sleeping": True,
+            "meals": ["friday_dinner", "saturday_lunch"],
+            "sleeping": True,
             "kashrut_level": "mehadrin",
-            "allergies_notes": "ללא אגוזים",
-            "bio_notes": "סטודנטית למדעי המחשב, אשמח להכיר!",
+            "notes": "סטודנטית למדעי המחשב, ללא אגוזים.",
         }
-        res = self.client.post("/requests", json=payload)
+        res = self.client.post(
+            "/requests",
+            json=payload,
+            headers={"X-Dev-User-Id": "dev_guest", "X-Dev-Role": "guest"},
+        )
         self.assertEqual(res.status_code, 201)
         body = res.json()
         self.assertEqual(body["status"], "confirmed")
-        self.assertEqual(body["confirmation_code"], "AII-1")
-        self.assertEqual(body["request"]["city"], "ירושלים")
-        self.assertEqual(body["request"]["meals"], ["friday_dinner", "shabbat_lunch"])
-        self.assertTrue(body["request"]["needs_sleeping"])
+        self.assertEqual(body["confirmation_code"], "AII-11111111")
+        self.assertEqual(body["request"]["guest_id"], DEV_USER_UUIDS["dev_guest"])
+        self.assertEqual(body["request"]["cities"], ["ירושלים"])
+        self.assertEqual(body["request"]["meals"], ["friday_dinner", "saturday_lunch"])
+        self.assertTrue(body["request"]["sleeping"])
 
         host_card = body["host_card"]
         self.assertEqual(host_card["sleeping_label"], "נדרש מקום לינה")
         self.assertIn("סעודת ליל שבת", host_card["meals_labels"])
         self.assertIn("סעודת שבת בצהריים", host_card["meals_labels"])
 
-        # Saved details are also shown in GET /requests for hosts
-        list_res = self.client.get("/requests")
+        # Saved details are visible in GET /requests filtered by city
+        list_res = self.client.get("/requests?city=ירושלים")
         self.assertEqual(list_res.status_code, 200)
         self.assertEqual(list_res.json()["count"], 1)
         self.assertEqual(list_res.json()["requests"][0]["sleeping_label"], "נדרש מקום לינה")
@@ -115,27 +122,36 @@ class HostingRequestApiTests(unittest.TestCase):
         res = self.client.post(
             "/requests",
             json={
-                "guest_name": "דני לוי",
-                "city": "תל אביב",
+                "cities": ["תל אביב-יפו"],
                 "hosting_date": past_date,
                 "meals": ["friday_dinner"],
-                "needs_sleeping": False,
+                "sleeping": False,
             },
         )
         self.assertEqual(res.status_code, 422)
 
-    def test_empty_meals_and_no_sleeping_is_rejected_with_422(self):
-        res = self.client.post(
+    def test_empty_meals_and_invalid_kashrut_rejected_with_422(self):
+        res_empty = self.client.post(
             "/requests",
             json={
-                "guest_name": "דני לוי",
-                "city": "חיפה",
+                "cities": ["חיפה"],
                 "hosting_date": self.future_date,
                 "meals": [],
-                "needs_sleeping": False,
+                "sleeping": True,
             },
         )
-        self.assertEqual(res.status_code, 422)
+        self.assertEqual(res_empty.status_code, 422)
+
+        res_kashrut = self.client.post(
+            "/requests",
+            json={
+                "cities": ["חיפה"],
+                "hosting_date": self.future_date,
+                "meals": ["seuda_shlishit"],
+                "kashrut_level": "invalid_level",
+            },
+        )
+        self.assertEqual(res_kashrut.status_code, 422)
 
     def test_database_write_error_does_not_leak_internal_details(self):
         main.app.dependency_overrides[main.get_supabase] = lambda: FakeSupabase(
@@ -144,11 +160,10 @@ class HostingRequestApiTests(unittest.TestCase):
         res = self.client.post(
             "/requests",
             json={
-                "guest_name": "דני לוי",
-                "city": "באר שבע",
+                "cities": ["באר שבע"],
                 "hosting_date": self.future_date,
-                "meals": ["shabbat_lunch"],
-                "needs_sleeping": False,
+                "meals": ["saturday_lunch"],
+                "sleeping": False,
             },
         )
         self.assertEqual(res.status_code, 500)
@@ -162,9 +177,9 @@ class HostingRequestApiTests(unittest.TestCase):
                 json={
                     "guest_name": "יוסי",
                     "guest_type": "lone_soldier",
-                    "city": "ירושלים",
-                    "meals": ["friday_dinner", "shabbat_lunch"],
-                    "needs_sleeping": True,
+                    "cities": ["ירושלים"],
+                    "meals": ["friday_dinner", "saturday_lunch"],
+                    "sleeping": True,
                     "allergies_notes": "צמחוני",
                 },
             )

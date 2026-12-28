@@ -12,19 +12,22 @@ class HostingRequestUiTests(unittest.TestCase):
         cls.layout_js = (FRONTEND_DIR / "layout.js").read_text(encoding="utf-8")
         cls.css = (FRONTEND_DIR / "styles.css").read_text(encoding="utf-8")
 
-    def test_form_includes_city_date_meals_sleeping_and_ai_helper(self):
-        # #194 Submit hosting request + AI writing helper
+    def test_form_aligned_with_179_enums_and_includes_ai_helper(self):
+        # #194 Submit hosting request + AI writing helper + window.AII_AUTH headers
         self.assertIn('id="hosting-request-form"', self.js)
         self.assertIn('id="req-city"', self.js)
         self.assertIn('getElementById("selected-hosting-date")', self.js)
         self.assertIn('id="btn-ai-draft-bio"', self.js)
         self.assertIn("/ai/draft-bio", self.js)
         self.assertIn("/requests", self.js)
+        self.assertIn("window.AII_AUTH.headers", self.js)
 
-        # #195 Meals and sleeping needs + host preview card
-        for meal in ("friday_dinner", "shabbat_lunch", "seudah_shlishit"):
+        # #195 Meals & sleeping aligned with database/002_hosts.sql & 003_requests.sql
+        for meal in ("friday_dinner", "saturday_lunch", "seuda_shlishit"):
             self.assertIn(meal, self.js)
-        self.assertIn('id="req-needs-sleeping"', self.js)
+        for kashrut in ('value="any"', 'value="kosher"', 'value="mehadrin"'):
+            self.assertIn(kashrut, self.js)
+        self.assertIn('id="req-sleeping"', self.js)
         self.assertIn("renderHostPreviewCard", self.js)
         self.assertIn("כך הבקשה תיראה למשפחה המארחת", self.js)
 

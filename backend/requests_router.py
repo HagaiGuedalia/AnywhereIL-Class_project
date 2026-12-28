@@ -1,22 +1,29 @@
 import datetime
 import os
+import uuid
 from typing import Callable, List, Literal, Optional
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field, field_validator, model_validator
+from fastapi import APIRouter, Depends, Header, HTTPException, status
+from pydantic import BaseModel, Field, field_validator
+
+# Aligned with database/002_hosts.sql and database/003_requests.sql (AB#179)
+DEV_USER_UUIDS = {
+    "dev_guest": "00000000-0000-4000-8000-000000000001",
+    "dev_host": "00000000-0000-4000-8000-000000000002",
+    "dev_admin": "00000000-0000-4000-8000-000000000003",
+}
 
 MEAL_LABELS = {
     "friday_dinner": "סעודת ליל שבת",
-    "shabbat_lunch": "סעודת שבת בצהריים",
-    "seudah_shlishit": "סעודה שלישית",
+    "saturday_lunch": "סעודת שבת בצהריים",
+    "seuda_shlishit": "סעודה שלישית",
 }
 
 KASHRUT_LABELS = {
+    "any": "ללא העדפה / גמיש",
     "kosher": "כשרות רגילה",
     "mehadrin": "מהדרין",
-    "traditional": "מסורתי",
-    "flexible": "גמיש",
 }
 
 GUEST_TYPE_LABELS = {
@@ -26,41 +33,47 @@ GUEST_TYPE_LABELS = {
     "visitor": "מבקר/ת",
 }
 
-MealCode = Literal["friday_dinner", "shabbat_lunch", "seudah_shlishit"]
-KashrutCode = Literal["kosher", "mehadrin", "traditional", "flexible"]
+MealCode = Literal["friday_dinner", "saturday_lunch", "seuda_shlishit"]
+KashrutCode = Literal["any", "kosher", "mehadrin"]
 GuestTypeCode = Literal["student", "oleh", "lone_soldier", "visitor"]
 
 
+def resolve_dev_guest_id(
+    x_dev_user_id: Optional[str] = Header(default=None, alias="X-Dev-User-Id"),
+) -> str:
+    """Sprint 1 temporary Dev Auth helper (per SPRINT_PLAN.md); replaced by Supabase JWT in #213/#214."""
+    raw = (x_dev_user_id or "dev_guest").strip()
+    if raw in DEV_USER_UUIDS:
+        return DEV_USER_UUIDS[raw]
+    try:
+        return str(uuid.UUID(raw))
+    except ValueError:
+        return DEV_USER_UUIDS["dev_guest"]
+
+
 class HostingRequestCreate(BaseModel):
-    guest_name: str = Field(..., min_length=2, max_length=100)
-    guest_type: GuestTypeCode = "student"
-    city: str = Field(..., min_length=2, max_length=80)
+    cities: List[str] = Field(..., min_length=1)
     hosting_date: datetime.date
     guests_count: int = Field(default=1, ge=1, le=10)
-    meals: List[MealCode] = Field(default_factory=list)
-    needs_sleeping: bool = False
-    kashrut_level: KashrutCode = "kosher"
-    allergies_notes: str = Field(default="", max_length=300)
-    bio_notes: str = Field(default="", max_length=600)
+    meals: List[MealCode] = Field(..., min_length=1, max_length=3)
+    sleeping: bool = False
+    kashrut_level: KashrutCode = "any"
+    notes: str = Field(default="", max_length=2000)
+    request_group_id: Optional[uuid.UUID] = None
 
-    @field_validator("guest_name", "city", "allergies_notes", "bio_notes")
+    @field_validator("cities")
     @classmethod
-    def strip_text(cls, value: str) -> str:
-        return value.strip()
-
-    @field_validator("guest_name")
-    @classmethod
-    def validate_guest_name(cls, value: str) -> str:
-        if len(value) < 2:
-            raise ValueError("יש להזין שם מלא (לפחות 2 תווים).")
-        return value
-
-    @field_validator("city")
-    @classmethod
-    def validate_city(cls, value: str) -> str:
-        if len(value) < 2:
-            raise ValueError("יש לבחור עיר לאירוח.")
-        return value
+    def clean_cities(cls, values: List[str]) -> List[str]:
+        cleaned = []
+        for city in values:
+            c = city.strip()
+            if not c or "," in c:
+                raise ValueError("שם עיר אינו תקין.")
+            if c not in cleaned:
+                cleaned.append(c)
+        if not cleaned:
+            raise ValueError("יש לבחור לפחות עיר אחת.")
+        return cleaned
 
     @field_validator("hosting_date")
     @classmethod
@@ -72,51 +85,55 @@ class HostingRequestCreate(BaseModel):
     @field_validator("meals")
     @classmethod
     def deduplicate_meals(cls, value: List[MealCode]) -> List[MealCode]:
-        seen = []
+        seen: List[MealCode] = []
         for meal in value:
             if meal not in seen:
                 seen.append(meal)
+        if not seen:
+            raise ValueError("יש לבחור לפחות ארוחה אחת.")
         return seen
 
-    @model_validator(mode="after")
-    def validate_meals_or_sleeping(self) -> "HostingRequestCreate":
-        if not self.meals and not self.needs_sleeping:
-            raise ValueError("יש לבחור לפחות ארוחה אחת או לסמן צורך בלינה.")
-        return self
+    @field_validator("notes")
+    @classmethod
+    def strip_notes(cls, value: str) -> str:
+        return value.strip()
 
 
 class AiBioDraftRequest(BaseModel):
-    guest_name: str = Field(default="", max_length=100)
+    guest_name: str = Field(default="", max_length=120)
     guest_type: GuestTypeCode = "student"
-    city: str = Field(default="", max_length=80)
+    cities: List[str] = Field(default_factory=list)
     hosting_date: Optional[str] = Field(default=None, max_length=20)
     meals: List[MealCode] = Field(default_factory=list)
-    needs_sleeping: bool = False
+    sleeping: bool = False
     allergies_notes: str = Field(default="", max_length=300)
     rough_notes: str = Field(default="", max_length=400)
 
 
 def format_host_card(row: dict) -> dict:
     meals = row.get("meals") or []
-    needs_sleeping = bool(row.get("needs_sleeping"))
-    kashrut = row.get("kashrut_level") or "kosher"
-    guest_type = row.get("guest_type") or "student"
+    cities = row.get("cities") or []
+    sleeping = bool(row.get("sleeping"))
+    kashrut = row.get("kashrut_level") or "any"
     return {
-        "id": row.get("id"),
-        "guest_name": row.get("guest_name", ""),
-        "guest_type": guest_type,
-        "guest_type_label": GUEST_TYPE_LABELS.get(guest_type, guest_type),
-        "city": row.get("city", ""),
+        "id": str(row.get("id")) if row.get("id") is not None else None,
+        "request_group_id": (
+            str(row.get("request_group_id"))
+            if row.get("request_group_id") is not None
+            else None
+        ),
+        "guest_id": str(row.get("guest_id")) if row.get("guest_id") is not None else None,
+        "cities": cities,
+        "cities_label": ", ".join(cities),
         "hosting_date": str(row.get("hosting_date", "")),
         "guests_count": row.get("guests_count", 1),
         "meals": meals,
         "meals_labels": [MEAL_LABELS.get(m, m) for m in meals],
-        "needs_sleeping": needs_sleeping,
-        "sleeping_label": "נדרש מקום לינה" if needs_sleeping else "ללא צורך בלינה",
+        "sleeping": sleeping,
+        "sleeping_label": "נדרש מקום לינה" if sleeping else "ללא צורך בלינה",
         "kashrut_level": kashrut,
         "kashrut_label": KASHRUT_LABELS.get(kashrut, kashrut),
-        "allergies_notes": row.get("allergies_notes") or "",
-        "bio_notes": row.get("bio_notes") or "",
+        "notes": row.get("notes") or "",
         "status": row.get("status") or "open",
     }
 
@@ -124,19 +141,19 @@ def format_host_card(row: dict) -> dict:
 def build_fallback_bio(payload: AiBioDraftRequest) -> str:
     name = payload.guest_name.strip() or "אורח/ת"
     role_label = GUEST_TYPE_LABELS.get(payload.guest_type, "אורח/ת")
-    city = payload.city.strip()
+    cities_text = ", ".join(c.strip() for c in payload.cities if c.strip())
     meals_text = ", ".join(MEAL_LABELS[m] for m in payload.meals if m in MEAL_LABELS)
 
     parts = [f"שלום רב! שמי {name}, {role_label}."]
-    if city:
-        parts.append(f"אשמח מאוד להתארח אצלכם ב{city} לשבת או לחג הקרוב.")
+    if cities_text:
+        parts.append(f"אשמח מאוד להתארח אצלכם ב{cities_text} לשבת או לחג הקרוב.")
     else:
         parts.append("אשמח מאוד להתארח אצלכם לשבת או לחג הקרוב ולהכיר את המשפחה.")
 
     needs_bits = []
     if meals_text:
         needs_bits.append(f"ארוחות: {meals_text}")
-    if payload.needs_sleeping:
+    if payload.sleeping:
         needs_bits.append("כולל מקום לינה")
     if needs_bits:
         parts.append(f"מבחינת אירוח ({', '.join(needs_bits)}).")
@@ -155,14 +172,15 @@ def try_gemini_bio_draft(payload: AiBioDraftRequest) -> Optional[str]:
     if not api_key:
         return None
     model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash").strip() or "gemini-2.0-flash"
+    cities_text = ", ".join(c.strip() for c in payload.cities if c.strip()) or "לא צוינה"
     prompt = (
         "כתוב הצגה עצמית קצרה, מכבדת וחמה בעברית (3-4 משפטים, ללא כוכביות או Markdown) "
         "עבור אורח שמבקש להתארח אצל משפחה לשבת/חג דרך Anywhere in Israel.\n"
         f"שם: {payload.guest_name or 'אורח/ת'}\n"
         f"סוג אורח: {GUEST_TYPE_LABELS.get(payload.guest_type, payload.guest_type)}\n"
-        f"עיר: {payload.city or 'לא צוינה'}\n"
+        f"עיר: {cities_text}\n"
         f"ארוחות: {', '.join(MEAL_LABELS[m] for m in payload.meals if m in MEAL_LABELS) or 'לא צוינו'}\n"
-        f"צורך בלינה: {'כן' if payload.needs_sleeping else 'לא'}\n"
+        f"צורך בלינה: {'כן' if payload.sleeping else 'לא'}\n"
         f"אלרגיות/הערות תזונה: {payload.allergies_notes or 'אין'}\n"
         f"הערות חופשיות מהאורח: {payload.rough_notes or 'אין'}"
     )
@@ -190,36 +208,38 @@ def try_gemini_bio_draft(payload: AiBioDraftRequest) -> Optional[str]:
 
 
 def create_requests_router(get_supabase_dep: Callable) -> APIRouter:
-    router = APIRouter(tags=["hosting-requests"])
+    router = APIRouter(tags=["requests"])
 
     @router.post("/requests", status_code=status.HTTP_201_CREATED)
     def submit_hosting_request(
         item: HostingRequestCreate,
+        guest_id: str = Depends(resolve_dev_guest_id),
         supabase=Depends(get_supabase_dep),
     ):
         record = {
-            "guest_name": item.guest_name,
-            "guest_type": item.guest_type,
-            "city": item.city,
+            "guest_id": guest_id,
             "hosting_date": item.hosting_date.isoformat(),
+            "cities": list(item.cities),
             "guests_count": item.guests_count,
             "meals": list(item.meals),
-            "needs_sleeping": item.needs_sleeping,
+            "sleeping": item.sleeping,
             "kashrut_level": item.kashrut_level,
-            "allergies_notes": item.allergies_notes,
-            "bio_notes": item.bio_notes,
+            "notes": item.notes or None,
             "status": "open",
         }
+        if item.request_group_id is not None:
+            record["request_group_id"] = str(item.request_group_id)
+
         try:
-            res = supabase.table("hosting_requests").insert(record).execute()
+            res = supabase.table("requests").insert(record).execute()
             rows = res.data or []
             saved = rows[0] if rows else record
             host_card = format_host_card(saved)
             req_id = saved.get("id")
-            confirmation_code = f"AII-{req_id}" if req_id is not None else "AII-CONFIRMED"
+            short_code = str(req_id).split("-")[0].upper() if req_id else "CONFIRMED"
             return {
                 "status": "confirmed",
-                "confirmation_code": confirmation_code,
+                "confirmation_code": f"AII-{short_code}",
                 "request": saved,
                 "host_card": host_card,
             }
@@ -237,13 +257,13 @@ def create_requests_router(get_supabase_dep: Callable) -> APIRouter:
     ):
         try:
             query = (
-                supabase.table("hosting_requests")
+                supabase.table("requests")
                 .select("*")
                 .order("created_at", desc=True)
                 .limit(50)
             )
             if city and city.strip():
-                query = query.eq("city", city.strip())
+                query = query.contains("cities", [city.strip()])
             res = query.execute()
             rows = res.data or []
             return {

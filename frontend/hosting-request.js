@@ -20,10 +20,11 @@
     "אילת"
   ];
 
+  // Aligned with public.meal ENUM in database/002_hosts.sql (AB#179)
   const MEAL_OPTIONS = [
     { code: "friday_dinner", label: "סעודת ליל שבת (שישי בערב)" },
-    { code: "shabbat_lunch", label: "סעודת שבת בצהריים" },
-    { code: "seudah_shlishit", label: "סעודה שלישית" }
+    { code: "saturday_lunch", label: "סעודת שבת בצהריים" },
+    { code: "seuda_shlishit", label: "סעודה שלישית" }
   ];
 
   function escapeHtml(str) {
@@ -33,6 +34,14 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
+  }
+
+  function getAuthHeaders() {
+    const base = { "Content-Type": "application/json" };
+    if (window.AII_AUTH && window.AII_AUTH.headers) {
+      return Object.assign(base, window.AII_AUTH.headers);
+    }
+    return base;
   }
 
   function renderHostingRequestPage() {
@@ -66,8 +75,8 @@
       '<form id="hosting-request-form" novalidate>' +
       '<div class="form-grid">' +
       '<div class="form-field">' +
-      '<label for="req-guest-name">שם מלא *</label>' +
-      '<input id="req-guest-name" name="guest_name" type="text" required minlength="2" maxlength="100" placeholder="לדוגמה: נועה כהן" />' +
+      '<label for="req-guest-name">שם מלא (לעזרת ניסוח)</label>' +
+      '<input id="req-guest-name" name="guest_name" type="text" maxlength="120" placeholder="לדוגמה: נועה כהן" />' +
       "</div>" +
       '<div class="form-field">' +
       '<label for="req-guest-type">אני...</label>' +
@@ -92,21 +101,20 @@
       '<div class="form-field">' +
       '<label for="req-kashrut">רמת כשרות מועדפת</label>' +
       '<select id="req-kashrut" name="kashrut_level">' +
+      '<option value="any">ללא העדפה / גמיש</option>' +
       '<option value="kosher">כשרות רגילה</option>' +
       '<option value="mehadrin">מהדרין</option>' +
-      '<option value="traditional">מסורתי</option>' +
-      '<option value="flexible">גמיש</option>' +
       "</select>" +
       "</div>" +
       "</div>" +
       '<fieldset class="needs-fieldset" aria-describedby="meals-help">' +
       "<legend>ארוחות נדרשות וצורך בלינה (#195) *</legend>" +
-      '<p id="meals-help" class="field-hint">בחר/י אילו ארוחות נדרשות והאם נדרש מקום לינה. הפרטים יישמרו עם הבקשה ויוצגו למשפחה המארחת.</p>' +
+      '<p id="meals-help" class="field-hint">בחר/י לפחות ארוחה אחת וסמן/י האם נדרש מקום לינה. הפרטים יישמרו ב-requests ויוצגו למשפחה המארחת.</p>' +
       '<div class="choice-group" id="meals-checkbox-group">' +
       mealCheckboxes +
       "</div>" +
       '<label class="sleep-toggle">' +
-      '<input type="checkbox" id="req-needs-sleeping" name="needs_sleeping" />' +
+      '<input type="checkbox" id="req-sleeping" name="sleeping" />' +
       "<span><strong>נדרש מקום לינה</strong> לשבת / לחג</span>" +
       "</label>" +
       "</fieldset>" +
@@ -116,10 +124,10 @@
       "</div>" +
       '<div class="form-field">' +
       '<div class="bio-header">' +
-      '<label for="req-bio">כמה מילים על עצמך למשפחה המארחת</label>' +
+      '<label for="req-notes">הערות והיכרות קצרה למשפחה המארחת</label>' +
       '<button type="button" class="btn btn-secondary btn-sm" id="btn-ai-draft-bio">✨ עזור לי לנסח ב-AI</button>' +
       "</div>" +
-      '<textarea id="req-bio" name="bio_notes" rows="4" maxlength="600" placeholder="ספר/י בקצרה מאיפה את/ה, מה את/ה לומד/ת או עושה, ומה חשוב למארחים לדעת..."></textarea>' +
+      '<textarea id="req-notes" name="notes" rows="4" maxlength="2000" placeholder="ספר/י בקצרה מאיפה את/ה, מה את/ה לומד/ת או עושה, ומה חשוב למארחים לדעת..."></textarea>' +
       '<p id="ai-draft-status" class="field-hint" aria-live="polite"></p>' +
       "</div>" +
       '<p id="request-form-error" class="field-error" role="alert" hidden></p>' +
@@ -145,18 +153,16 @@
       "<p>קוד אישור: <strong>" +
       escapeHtml(confirmationCode) +
       "</strong> · עיר: <strong>" +
-      escapeHtml(hostCard.city) +
+      escapeHtml(hostCard.cities_label) +
       "</strong> · תאריך: <strong>" +
       escapeHtml(hostCard.hosting_date) +
       "</strong></p>" +
       "</div>" +
       '<section class="host-preview-card" aria-label="תצוגת כרטיס הבקשה למארח">' +
       '<span class="story-pill">כך הבקשה תיראה למשפחה המארחת (#195)</span>' +
-      "<h4>" +
-      escapeHtml(hostCard.guest_name) +
-      " (" +
-      escapeHtml(hostCard.guest_type_label) +
-      ") · " +
+      "<h4>בקשת אירוח ב" +
+      escapeHtml(hostCard.cities_label) +
+      " · " +
       escapeHtml(hostCard.guests_count) +
       " אורח/ים</h4>" +
       '<div class="host-tags">' +
@@ -168,17 +174,14 @@
       escapeHtml(hostCard.kashrut_label) +
       "</span>" +
       "</div>" +
-      (hostCard.allergies_notes
-        ? "<p><strong>תזונה/אלרגיות:</strong> " + escapeHtml(hostCard.allergies_notes) + "</p>"
-        : "") +
-      (hostCard.bio_notes
-        ? "<p><strong>היכרות קצרה:</strong> " + escapeHtml(hostCard.bio_notes) + "</p>"
+      (hostCard.notes
+        ? "<p><strong>הערות והיכרות:</strong> " + escapeHtml(hostCard.notes) + "</p>"
         : "") +
       "</section>"
     );
   }
 
-  function collectFormPayload() {
+  function collectFormState() {
     const meals = [];
     document.querySelectorAll('#meals-checkbox-group input[name="meals"]:checked').forEach(function (el) {
       meals.push(el.value);
@@ -188,22 +191,32 @@
     const typeInput = document.getElementById("req-guest-type");
     const cityInput = document.getElementById("req-city");
     const countInput = document.getElementById("req-guests-count");
-    const sleepInput = document.getElementById("req-needs-sleeping");
+    const sleepInput = document.getElementById("req-sleeping");
     const kashrutInput = document.getElementById("req-kashrut");
     const allergiesInput = document.getElementById("req-allergies");
-    const bioInput = document.getElementById("req-bio");
+    const notesInput = document.getElementById("req-notes");
+
+    const city = cityInput ? cityInput.value.trim() : "";
+    const allergies = allergiesInput ? allergiesInput.value.trim() : "";
+    const rawNotes = notesInput ? notesInput.value.trim() : "";
+    const combinedNotes = allergies && rawNotes.indexOf(allergies) === -1
+      ? (rawNotes ? rawNotes + " | תזונה/אלרגיות: " + allergies : "תזונה/אלרגיות: " + allergies)
+      : rawNotes;
 
     return {
       guest_name: nameInput ? nameInput.value.trim() : "",
       guest_type: typeInput ? typeInput.value : "student",
-      city: cityInput ? cityInput.value.trim() : "",
-      hosting_date: dateInput ? dateInput.value.trim() : "",
-      guests_count: countInput ? Number(countInput.value) || 1 : 1,
-      meals: meals,
-      needs_sleeping: Boolean(sleepInput && sleepInput.checked),
-      kashrut_level: kashrutInput ? kashrutInput.value : "kosher",
-      allergies_notes: allergiesInput ? allergiesInput.value.trim() : "",
-      bio_notes: bioInput ? bioInput.value.trim() : ""
+      allergies_notes: allergies,
+      rough_notes: rawNotes,
+      apiPayload: {
+        cities: city ? [city] : [],
+        hosting_date: dateInput ? dateInput.value.trim() : "",
+        guests_count: countInput ? Number(countInput.value) || 1 : 1,
+        meals: meals,
+        sleeping: Boolean(sleepInput && sleepInput.checked),
+        kashrut_level: kashrutInput ? kashrutInput.value : "any",
+        notes: combinedNotes
+      }
     };
   }
 
@@ -218,14 +231,11 @@
     ) {
       return "לא ניתן להגיש בקשה לתאריך שכבר עבר.";
     }
-    if (!payload.guest_name || payload.guest_name.length < 2) {
-      return "יש להזין שם מלא (לפחות 2 תווים).";
-    }
-    if (!payload.city) {
+    if (!payload.cities || payload.cities.length === 0) {
       return "יש לבחור עיר לאירוח.";
     }
-    if (payload.meals.length === 0 && !payload.needs_sleeping) {
-      return "יש לבחור לפחות ארוחה אחת או לסמן צורך בלינה.";
+    if (!payload.meals || payload.meals.length === 0) {
+      return "יש לבחור לפחות ארוחה אחת.";
     }
     return "";
   }
@@ -240,7 +250,7 @@
     const confirmEl = document.getElementById("request-confirmation");
     const aiBtn = document.getElementById("btn-ai-draft-bio");
     const aiStatus = document.getElementById("ai-draft-status");
-    const bioInput = document.getElementById("req-bio");
+    const notesInput = document.getElementById("req-notes");
 
     function setError(msg) {
       if (!errEl) return;
@@ -250,28 +260,28 @@
 
     if (aiBtn) {
       aiBtn.addEventListener("click", async function () {
-        const p = collectFormPayload();
+        const state = collectFormState();
         aiBtn.disabled = true;
         if (aiStatus) aiStatus.textContent = "מנסח הצעה בעזרת AI...";
         try {
           const res = await fetch(API_BASE + "/ai/draft-bio", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: getAuthHeaders(),
             body: JSON.stringify({
-              guest_name: p.guest_name,
-              guest_type: p.guest_type,
-              city: p.city,
-              hosting_date: p.hosting_date || null,
-              meals: p.meals,
-              needs_sleeping: p.needs_sleeping,
-              allergies_notes: p.allergies_notes,
-              rough_notes: p.bio_notes
+              guest_name: state.guest_name,
+              guest_type: state.guest_type,
+              cities: state.apiPayload.cities,
+              hosting_date: state.apiPayload.hosting_date || null,
+              meals: state.apiPayload.meals,
+              sleeping: state.apiPayload.sleeping,
+              allergies_notes: state.allergies_notes,
+              rough_notes: state.rough_notes
             })
           });
           if (!res.ok) throw new Error("AI draft failed");
           const data = await res.json();
-          if (bioInput && data.draft) {
-            bioInput.value = data.draft;
+          if (notesInput && data.draft) {
+            notesInput.value = data.draft;
           }
           if (aiStatus) {
             aiStatus.textContent =
@@ -295,8 +305,8 @@
         setError("");
         if (confirmEl) confirmEl.hidden = true;
 
-        const payload = collectFormPayload();
-        const clientErr = validateClientPayload(payload);
+        const state = collectFormState();
+        const clientErr = validateClientPayload(state.apiPayload);
         if (clientErr) {
           setError(clientErr);
           return;
@@ -308,8 +318,8 @@
         try {
           const res = await fetch(API_BASE + "/requests", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
+            headers: getAuthHeaders(),
+            body: JSON.stringify(state.apiPayload)
           });
           const data = await res.json();
           if (!res.ok) {
