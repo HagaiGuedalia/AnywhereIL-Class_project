@@ -35,6 +35,7 @@ test("typed form entries become the values the API expects", () => {
     ["allowed_meals", "saturday_lunch"], ["kashrut_level", "kosher"], ["sleeping", "yes"], ["about", "אוהבים לארח."]
   ];
   assert.deepEqual(form.parseEntries(entries), VALID);
+  assert.equal(form.parseEntries([["sleeping", "no"]]).sleeping, false);
 });
 
 test("an untouched form reports every required field and only them", () => {
