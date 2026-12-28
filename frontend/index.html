@@ -3,58 +3,73 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Anywhere in Israel</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 680px; margin: 40px auto; padding: 0 16px; background: #f8fafc; color: #0f172a; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
-    button { padding: 10px 16px; border-radius: 8px; border: 0; background: #2563eb; color: #fff; cursor: pointer; margin-left: 8px; }
-    button.secondary { background: #0f172a; }
-    input { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; margin-left: 8px; }
-    pre { background: #f1f5f9; padding: 12px; border-radius: 8px; overflow-x: auto; direction: ltr; text-align: left; }
-  </style>
+  <title>Anywhere in Israel | בכל מקום בישראל</title>
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <h1>Anywhere in Israel</h1>
-  <p>חיבור בין אורחים למשפחות מארחות לשבתות וחגים.</p>
+  <a class="skip-link" href="#main-content">דלג לתוכן הראשי</a>
 
-  <div class="card">
-    <button onclick="alert('שלב הבא: טופס אורח')">אני מחפש/ת אירוח</button>
-    <button class="secondary" onclick="alert('שלב הבא: טופס מארח')">אנחנו רוצים לארח</button>
+  <div class="role-bar" role="region" aria-label="בורר תפקיד לפיתוח">
+    <div class="role-bar-inner">
+      <div class="role-bar-controls">
+        <span>מצב תצוגה (עד חיבור התחברות Google):</span>
+        <span class="role-badge" id="active-role-badge">מבקר/ת (לא מחובר)</span>
+      </div>
+      <div class="role-bar-controls">
+        <label for="role-switcher">החלף תפקיד:</label>
+        <select id="role-switcher" aria-label="בחירת תפקיד לתצוגת התפריט">
+          <option value="visitor">מבקר/ת (לא מחובר)</option>
+          <option value="guest">אורח/ת</option>
+          <option value="host">משפחה מארחת</option>
+          <option value="admin">מנהל/ת מערכת</option>
+        </select>
+      </div>
+    </div>
   </div>
 
-  <div class="card">
-    <h3>בדיקת תשתית שלב ג1 (Backend + Supabase)</h3>
-    <input id="name" placeholder="השם שלך" />
-    <input id="note" placeholder="הערה קצרה" value="בדיקה ראשונה" />
-    <button onclick="sendCheck()">שלח ל-DB</button>
-    <button class="secondary" onclick="loadChecks()">רענן רשומות</button>
-    <pre id="output">טוען סטטוס Backend...</pre>
-  </div>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#home">
+        <span class="brand-mark" aria-hidden="true">AI</span>
+        <span>בכל מקום בישראל</span>
+        <span class="brand-subtitle" style="font-weight: 500; font-size: 0.85rem; color: #4a5a70;">· Anywhere in Israel</span>
+      </a>
 
-  <script>
-    const API = "http://localhost:8000";
-    const out = document.getElementById("output");
+      <nav id="desktop-nav" class="desktop-nav" aria-label="ניווט ראשי"></nav>
 
-    async function loadChecks() {
-      const res = await fetch(`${API}/checks`);
-      out.textContent = JSON.stringify(await res.json(), null, 2);
-    }
+      <button
+        type="button"
+        id="mobile-menu-toggle"
+        class="menu-toggle"
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+      >
+        <span aria-hidden="true">☰</span>
+        <span>תפריט</span>
+      </button>
+    </div>
 
-    async function sendCheck() {
-      const member_name = document.getElementById("name").value.trim() || "Guest";
-      const note = document.getElementById("note").value.trim() || "Stage C1 check";
-      const res = await fetch(`${API}/checks`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ member_name, note }),
-      });
-      out.textContent = JSON.stringify(await res.json(), null, 2);
-    }
+    <nav id="mobile-nav" class="mobile-nav" aria-label="ניווט מובייל"></nav>
+  </header>
 
-    fetch(`${API}/health`)
-      .then(r => r.json())
-      .then(d => out.textContent = "Backend מחובר:\n" + JSON.stringify(d, null, 2))
-      .catch(() => out.textContent = "לא מצליח להתחבר ל-Backend בפורט 8000");
-  </script>
+  <main id="main-content" class="site-main" tabindex="-1">
+    <article class="card">
+      <h1>טוען את Anywhere in Israel...</h1>
+      <p>אם הדף אינו נטען, ודא ש-JavaScript מופעל בדפדפן.</p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Anywhere in Israel · אירוח שבתות וחגים ללא מטרות רווח</span>
+      <nav class="footer-links" aria-label="קישורי תחתית">
+        <a href="#home">דף הבית</a>
+        <a href="#support">צור קשר</a>
+        <a href="#terms">תנאי שימוש ופרטיות</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="./layout.js"></script>
 </body>
 </html>
