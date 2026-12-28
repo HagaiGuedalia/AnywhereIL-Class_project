@@ -41,6 +41,8 @@
   window.AII_HOST_DATA = {
     submitApplication: submitApplication,
     listApplications: listApplications,
-    decideApplication: decideApplication
+    decideApplication: decideApplication,
+    getMyProfile: async function () { return null; },
+    saveMyProfile: async function () { return {}; }
   };
 })();
