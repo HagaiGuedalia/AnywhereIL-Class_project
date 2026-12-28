@@ -360,8 +360,13 @@
     document.title = activeDef.title + " | Anywhere in Israel";
 
     if (currentRoute === "home") {
-      main.innerHTML = renderHomeView();
+      main.innerHTML =
+        window.AII_HOME && window.AII_HOME.renderHomePage
+          ? window.AII_HOME.renderHomePage(navConfig, currentRole)
+          : renderHomeView();
       wireInfraChecks();
+    } else if (currentRoute === "terms" && window.AII_HOME && window.AII_HOME.renderTermsPage) {
+      main.innerHTML = window.AII_HOME.renderTermsPage(currentRole);
     } else if (!activeDef.roles.includes(currentRole)) {
       main.innerHTML = renderUnauthorizedView(activeDef);
     } else {
