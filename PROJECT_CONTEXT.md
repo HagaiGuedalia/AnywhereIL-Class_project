@@ -20,7 +20,7 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 | AI | Backend LLM API (planned, with deterministic fallback) | `backend/`, API key in `.env` only |
 | Sign-in | Google through Supabase Auth (planned) | |
 | Run | Docker Compose | `docker compose up --build` |
-| CI | GitHub Actions, check `backend-tests` | `.github/workflows/ci.yml` |
+| CI | GitHub Actions on every PR and push to main, including frontend tests in `backend-tests`. Database PRs also run `postgres-tests` | `.github/workflows/ci.yml` |
 
 - `demo_app/` is the Google AI Studio prototype. It's for reference only and isn't part of the running system.
 - The branch `reference/full-system` holds the earlier full system (SQLite, local sign-in). Use it only as a reference. Don't merge it back.
@@ -28,7 +28,9 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 ## Current state
 
 - Working: backend health check, writing and reading `infra_checks` records, and counting them (the "ספור רשומות" button, with unit tests in `backend/test_count.py`).
-- Next: the core tables migration (guests, hosts, requests, matches), Google sign-in in Supabase, then each member's user stories according to [SPRINT_PLAN.md](SPRINT_PLAN.md).
+- The five database migrations are on main. Shared deployment is a separate step.
+- AB#287 adds validated infrastructure endpoints, safe request logs and [isolated local identity dependencies](backend/DEVELOPMENT.md). Preview identities cannot access Supabase. Google sign-in remains planned.
+- Host applications (AB#221): validation rules and Hebrew field messages in `backend/host_applications.py`. There is no endpoint, form or table yet.
 
 ## Ownership
 
@@ -46,3 +48,8 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 
 - 2026-12-28: Corrected AI requirement in `PROJECT_CONTEXT.md` (the system uses AI per our course lecturer's guidelines) and added `SPRINT_PLAN.md` with the balanced 3-sprint plan for all 55 stories.
 - 2026-12-27: `main` reset to the Docker + Supabase baseline (PR #15). The full system was moved to `reference/full-system`. Restored the record-count feature (AB#256) and this file. Shortened the work plan.
+- AB#282 (story 179, pending deployment) · Define Supabase roles, institutions and guest profiles in database/001_guests.sql.
+- AB#283 (story 179, pending deployment) · Add host applications and single-use invitations in database/002_hosts.sql.
+- AB#284 (story 179, pending deployment) · Model grouped hosting requests and host visibility in database/003_requests.sql.
+- AB#285 (story 179, pending deployment) · Enforce matching and completed-stay feedback in database/004_matching.sql.
+- AB#286 (story 179, pending deployment) · Unify support tickets and document the ER model in database/005_support.sql.

@@ -1,0 +1,6 @@
+*
+!*.py
+!**/*.py
+!requirements.txt
+.venv/
+venv/
