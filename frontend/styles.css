@@ -534,3 +534,123 @@ pre.status-output {
   margin: 6px 0 0;
   padding-inline-start: 20px;
 }
+
+/* Shabbat & holiday date picker (#196) */
+.picker-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 18px;
+}
+
+.filter-pill {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.filter-pill.is-active {
+  background: var(--brand-navy);
+  color: #ffffff;
+  border-color: var(--brand-navy);
+}
+
+.date-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.date-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: right;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+}
+
+.date-card:hover {
+  border-color: var(--brand-navy);
+  background: #ffffff;
+}
+
+.date-card.is-selected {
+  background: var(--brand-gold-soft);
+  border-color: var(--brand-gold);
+  box-shadow: inset 0 0 0 1px var(--brand-gold);
+}
+
+.date-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--brand-navy);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.date-badge.is-holiday {
+  background: var(--brand-gold);
+}
+
+.date-card-title {
+  font-size: 0.96rem;
+  color: var(--brand-navy);
+}
+
+.date-card-hebrew {
+  font-size: 0.88rem;
+  color: var(--text-primary);
+}
+
+.date-card-greg {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.custom-date-box {
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  margin-bottom: 14px;
+}
+
+.custom-date-box label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.field-error {
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin: 8px 0 0;
+}
+
+.selected-date-summary {
+  background: #eef6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  color: var(--brand-navy);
+  font-size: 0.95rem;
+}
