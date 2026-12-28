@@ -534,3 +534,97 @@ pre.status-output {
   margin: 6px 0 0;
   padding-inline-start: 20px;
 }
+
+/* Host details form (#221) */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.form-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.form-field-wide {
+  grid-column: 1 / -1;
+}
+
+.form-field > label,
+.form-field > legend {
+  display: block;
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.form-field > input,
+.form-field > select,
+.form-field > textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #7b8794;
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.form-field > input[dir="ltr"] {
+  text-align: right;
+}
+
+.form-field [aria-invalid="true"] {
+  border-color: #b42318;
+}
+
+textarea:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+}
+
+.field-optional {
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.field-error {
+  margin: 4px 0 0;
+  color: #b42318;
+  font-size: 0.9rem;
+}
+
+.form-status {
+  min-height: 1.6em;
+  margin: 10px 0 0;
+}
+
+.demo-notice {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--brand-gold-soft);
+  color: #7a4e0d;
+  font-size: 0.9rem;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

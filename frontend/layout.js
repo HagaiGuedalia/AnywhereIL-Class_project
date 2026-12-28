@@ -235,7 +235,7 @@
     );
   }
 
-  function renderPageShell(routeKey, routeDef) {
+  function renderBreadcrumb(routeDef) {
     return (
       '<nav class="breadcrumb" aria-label="פירורי לחם">' +
       '<a href="#home">דף הבית</a>' +
@@ -243,7 +243,13 @@
       "<span>" +
       escapeHtml(routeDef.title) +
       "</span>" +
-      "</nav>" +
+      "</nav>"
+    );
+  }
+
+  function renderPageShell(routeKey, routeDef) {
+    return (
+      renderBreadcrumb(routeDef) +
       '<article class="card">' +
       '<span class="story-pill">' +
       escapeHtml(routeDef.story) +
@@ -369,6 +375,9 @@
       main.innerHTML = window.AII_HOME.renderTermsPage(currentRole);
     } else if (!activeDef.roles.includes(currentRole)) {
       main.innerHTML = renderUnauthorizedView(activeDef);
+    } else if (window.AII_SCREENS && window.AII_SCREENS[currentRoute]) {
+      main.innerHTML = renderBreadcrumb(activeDef) + '<div id="screen-root"></div>';
+      window.AII_SCREENS[currentRoute](document.getElementById("screen-root"));
     } else {
       main.innerHTML = renderPageShell(currentRoute, activeDef);
     }
