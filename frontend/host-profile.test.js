@@ -18,9 +18,15 @@ test("the demo host gets an approved profile, and other users get none", async (
   assert.equal(await data.getMyProfile(null), null);
 });
 
+test("the demo profile has exactly the fields of the form and passes its validation", async () => {
+  const { id, user_id, application_status, ...details } = await data.getMyProfile("dev_host");
+  assert.deepEqual(Object.keys(details).sort(), [...window.AII_HOST_FORM.fieldNames].sort());
+  assert.deepEqual(window.AII_HOST_FORM.validate(details), {});
+});
+
 test("saving updates details, capacity and preferences", async () => {
   const profile = await data.getMyProfile("dev_host");
-  const changes = { ...profile, city: "אילת", capacity: 7, allowed_meals: ["seuda_shlishit"], kashrut_level: "any", sleeping: false };
+  const changes = { ...profile, city: "אילת", address: "רחוב הדוגמה 9", about_family: null, capacity: 7, allowed_meals: ["seuda_shlishit"], kashrut_level: "any", sleeping: false };
   await data.saveMyProfile("dev_host", changes);
   assert.deepEqual(await data.getMyProfile("dev_host"), changes);
 });
@@ -41,6 +47,7 @@ test("the form opens with the saved details", async () => {
   const html = renderProfile(await data.getMyProfile("dev_host"));
   assert.match(html, /<form/);
   assert.match(html, /name="city"[^>]*value="אילת"/);
+  assert.match(html, /name="address"[^>]*value="רחוב הדוגמה 9"/);
   assert.match(html, /name="capacity"[^>]*value="7"/);
   assert.match(html, /<option value="any" selected>/);
   assert.match(html, /name="sleeping" value="no" checked/);
