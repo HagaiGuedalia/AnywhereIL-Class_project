@@ -1,0 +1,155 @@
+{
+  "roles": {
+    "visitor": {
+      "label": "מבקר/ת (לא מחובר)",
+      "defaultRoute": "home",
+      "nav": [
+        { "route": "home", "label": "דף הבית", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "request", "label": "בקשת אירוח", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "host-apply", "label": "הצטרפות כמארחים", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "support", "label": "צור קשר", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "terms", "label": "תנאי שימוש", "clicksDesktop": 1, "clicksMobile": 2 }
+      ]
+    },
+    "guest": {
+      "label": "אורח/ת",
+      "defaultRoute": "home",
+      "nav": [
+        { "route": "home", "label": "דף הבית", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "request", "label": "בקשת אירוח חדשה", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "my-requests", "label": "הבקשות שלי", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "guest-profile", "label": "הפרופיל שלי", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "guest-feedback", "label": "משוב אירוח", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "support", "label": "צור קשר", "clicksDesktop": 1, "clicksMobile": 2 }
+      ]
+    },
+    "host": {
+      "label": "משפחה מארחת",
+      "defaultRoute": "home",
+      "nav": [
+        { "route": "home", "label": "דף הבית", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "host-matches", "label": "בקשות מתאימות", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "host-schedule", "label": "לוח אירוחים", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "host-profile", "label": "פרופיל משפחה", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "host-feedback", "label": "משוב מארח", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "support", "label": "צור קשר", "clicksDesktop": 1, "clicksMobile": 2 }
+      ]
+    },
+    "admin": {
+      "label": "מנהל/ת מערכת",
+      "defaultRoute": "home",
+      "nav": [
+        { "route": "home", "label": "דף הבית", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "admin-requests", "label": "דשבורד בקשות", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "admin-hosts", "label": "אישור וניהול מארחים", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "admin-institutions", "label": "מוסדות ואורחים", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "admin-support", "label": "פניות תמיכה", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "admin-stats", "label": "סטטיסטיקות ומשובים", "clicksDesktop": 1, "clicksMobile": 2 }
+      ]
+    }
+  },
+  "routes": {
+    "home": {
+      "title": "דף הבית",
+      "story": "#175",
+      "roles": ["visitor", "guest", "host", "admin"],
+      "summary": "חיבור בין אורחים (סטודנטים, עולים חדשים וחיילים בודדים) למשפחות מארחות לשבתות וחגים בכל רחבי הארץ."
+    },
+    "request": {
+      "title": "הגשת בקשת אירוח",
+      "story": "#194 / #195 / #196",
+      "roles": ["visitor", "guest"],
+      "summary": "בחירת עיר, תאריך שבת או חג, ארוחות נדרשות, צורך בלינה ועוזר ניסוח ב-AI (ייבנה בספרינט 1)."
+    },
+    "my-requests": {
+      "title": "הבקשות שלי",
+      "story": "#199 / #200",
+      "roles": ["guest"],
+      "summary": "מעקב אחר סטטוס הבקשות הפתוחות והמאושרות, צפייה בפרטי מארח לאחר אישור וביטול בקשה (ספרינט 2)."
+    },
+    "guest-profile": {
+      "title": "הפרופיל שלי",
+      "story": "#218 / #215 / #219",
+      "roles": ["guest"],
+      "summary": "עריכת פרטי אורח, העלאת תמונת פרופיל וניהול חשבון (ספרינט 2–3)."
+    },
+    "guest-feedback": {
+      "title": "משוב לאחר אירוח",
+      "story": "#202",
+      "roles": ["guest"],
+      "summary": "דירוג חוויית האירוח (1–5) ומשוב כתוב לאחר השבת (ספרינט 3)."
+    },
+    "host-apply": {
+      "title": "הצטרפות כמשפחה מארחת",
+      "story": "#221 / #223",
+      "roles": ["visitor"],
+      "summary": "טופס הגשת מועמדות למשפחה מארחת או הרשמה מקישור הזמנה (ספרינט 1)."
+    },
+    "host-matches": {
+      "title": "בקשות אירוח מתאימות",
+      "story": "#226 / #227 / #228 / #230",
+      "roles": ["host"],
+      "summary": "בקשות בעיר המארח המותאמות לקיבולת ולכשרות, הסבר התאמה ב-AI ואישור אירוח (ספרינט 2)."
+    },
+    "host-schedule": {
+      "title": "לוח אירוחים",
+      "story": "#231",
+      "roles": ["host"],
+      "summary": "צפייה באירוחים הקרובים ובהיסטוריית האירוחים של המשפחה (ספרינט 2)."
+    },
+    "host-profile": {
+      "title": "פרופיל משפחה מארחת",
+      "story": "#222",
+      "roles": ["host"],
+      "summary": "עדכון פרטי משפחה, קיבולת אירוח, רמת כשרות והעדפות (ספרינט 1)."
+    },
+    "host-feedback": {
+      "title": "משוב מארח",
+      "story": "#203",
+      "roles": ["host"],
+      "summary": "שליחת משוב ודירוג לאחר אירוח שבת (ספרינט 3)."
+    },
+    "admin-requests": {
+      "title": "דשבורד בקשות (אדמין)",
+      "story": "#186 / #187",
+      "roles": ["admin"],
+      "summary": "סינון בקשות לפי סטטוס, עיר ותאריך וייצוא ל-Excel (ספרינט 2–3)."
+    },
+    "admin-hosts": {
+      "title": "אישור וניהול מארחים",
+      "story": "#240 / #236",
+      "roles": ["admin"],
+      "summary": "בדיקת בקשות הצטרפות של משפחות חדשות וניהול רשימת המארחים (ספרינט 1)."
+    },
+    "admin-institutions": {
+      "title": "ניהול מוסדות ואורחים",
+      "story": "#238 / #237",
+      "roles": ["admin"],
+      "summary": "הוספה ועריכה של מוסדות וצפייה באורחים לפי מוסד (ספרינט 1–3)."
+    },
+    "admin-support": {
+      "title": "ניהול פניות תמיכה",
+      "story": "#243",
+      "roles": ["admin"],
+      "summary": "טיפול ברשימת פניות התמיכה הפתוחות מהמשתמשים (ספרינט 1)."
+    },
+    "admin-stats": {
+      "title": "סטטיסטיקות, מסירה ומשובים",
+      "story": "#189 / #190 / #191",
+      "roles": ["admin"],
+      "summary": "סטטיסטיקות לפי עיר ומוסד, מעקב מסירת הודעות וסיכום משובים ב-AI (ספרינט 3)."
+    },
+    "support": {
+      "title": "צור קשר ותמיכה",
+      "story": "#242",
+      "roles": ["visitor", "guest", "host", "admin"],
+      "summary": "טופס פנייה לצוות Anywhere in Israel לכל שאלה או תקלה (ספרינט 1)."
+    },
+    "terms": {
+      "title": "תנאי שימוש ופרטיות",
+      "story": "#175 / #255",
+      "roles": ["visitor", "guest", "host", "admin"],
+      "summary": "תנאי השימוש בפלטפורמה, כללי השמירה על פרטיות אורחים ומארחים ופרטי יצירת קשר."
+    }
+  }
+}
