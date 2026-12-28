@@ -24,6 +24,11 @@ CREATE TABLE public.guest_profiles (
     gender text CHECK (length(gender) <= 80),
     religious_observance text CHECK (length(religious_observance) <= 200),
     allergies text CHECK (length(allergies) <= 1000),
+    profile_photo_path text CHECK (
+        length(profile_photo_path) BETWEEN 38 AND 512
+        AND split_part(profile_photo_path,'/',1) = user_id::text
+        AND profile_photo_path !~ '(^|/)[.]{1,2}(/|$)|//|[?#[:space:]]'
+    ),
     about_me text CHECK (length(about_me) <= 2000),
     created_at timestamptz NOT NULL DEFAULT now()
 );
