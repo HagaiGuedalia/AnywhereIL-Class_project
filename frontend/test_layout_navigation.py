@@ -38,11 +38,9 @@ class LayoutNavigationTests(unittest.TestCase):
         host_routes = {item["route"] for item in roles["host"]["nav"]}
         admin_routes = {item["route"] for item in roles["admin"]["nav"]}
 
-        # Non-admins must never see admin navigation entries
         for non_admin in (visitor_routes, guest_routes, host_routes):
             self.assertFalse(any(r.startswith("admin-") for r in non_admin))
 
-        # Role-specific pages appear for their intended roles
         self.assertIn("request", guest_routes)
         self.assertIn("my-requests", guest_routes)
         self.assertIn("host-matches", host_routes)
@@ -71,6 +69,20 @@ class LayoutNavigationTests(unittest.TestCase):
                 if item["clicksDesktop"] <= 3 and item["clicksMobile"] <= 3:
                     reachable.add(item["route"])
         self.assertEqual(set(self.config["routes"].keys()), reachable)
+
+    def test_skip_link_scroll_top_auth_setter_and_count_button_preserved(self):
+        # Skip link does not trigger route navigation to home
+        self.assertIn('next === "main-content"', self.js)
+        self.assertIn("focusMainContent", self.js)
+        # Scroll resets to top on route transitions
+        self.assertIn("window.scrollTo({ top: 0", self.js)
+        # Role switcher updates window.AII_AUTH per SPRINT_PLAN.md
+        self.assertIn("window.AII_AUTH = buildAuthState(role)", self.js)
+        self.assertIn("X-Dev-Role", self.js)
+        # AB#256 count button preserved
+        self.assertIn('id="countButton"', self.js)
+        self.assertIn('id="countResult"', self.js)
+        self.assertIn("/checks/count", self.js)
 
     def test_dockerfile_does_not_copy_itself(self):
         dockerfile = (FRONTEND_DIR / "Dockerfile").read_text(encoding="utf-8")
