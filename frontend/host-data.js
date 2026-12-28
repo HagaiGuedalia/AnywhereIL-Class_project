@@ -22,8 +22,8 @@
     },
     {
       id: "demo-4", application_status: "suspended", full_name: "משפחת הדגמה ד", phone: "0500000004", city: "חיפה",
-      neighborhood: "", children_count: 1, english_level: "conversational", capacity: 2,
-      allowed_meals: ["saturday_lunch"], kashrut_level: "any", sleeping: false, about: ""
+      neighborhood: null, address: null, capacity: 2,
+      allowed_meals: ["saturday_lunch"], kashrut_level: "any", sleeping: false, about_family: null
     }
   ];
   let nextId = hosts.length + 1;
