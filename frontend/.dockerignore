@@ -1,0 +1,6 @@
+*
+!*.html
+!*.css
+!*.js
+!navigation.json
+!site.conf
