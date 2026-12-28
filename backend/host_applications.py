@@ -4,7 +4,6 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictBool, StrictInt, ValidationError
 
-Observance = Literal["dati_leumi", "modern_orthodox", "traditional", "charedi", "chabad", "secular"]
 EnglishLevel = Literal["native", "fluent", "conversational", "basic"]
 Meal = Literal["friday_dinner", "shabbat_lunch", "seuda_shelishit"]
 
@@ -16,7 +15,6 @@ class HostApplication(BaseModel):
     city: str = Field(min_length=1, max_length=100)
     neighborhood: str = Field(default="", max_length=100)
     children_count: StrictInt = Field(ge=0, le=20)
-    observance: Observance
     english_level: EnglishLevel
     max_guests: StrictInt = Field(ge=1, le=20)
     meals_offered: Annotated[
