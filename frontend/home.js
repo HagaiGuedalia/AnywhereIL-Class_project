@@ -1,6 +1,29 @@
 (function () {
   "use strict";
 
+  const ROLE_HERO_CTAS = {
+    visitor: [
+      { id: "cta-find-hosting", route: "request", label: "אני מחפש/ת אירוח", cls: "btn btn-primary" },
+      { id: "cta-offer-hosting", route: "host-apply", label: "אנחנו רוצים לארח", cls: "btn btn-secondary" },
+      { id: "cta-terms", route: "terms", label: "תנאי שימוש ופרטיות", cls: "btn btn-ghost" }
+    ],
+    guest: [
+      { id: "cta-find-hosting", route: "request", label: "הגשת בקשת אירוח", cls: "btn btn-primary" },
+      { id: "cta-my-requests", route: "my-requests", label: "הבקשות שלי", cls: "btn btn-secondary" },
+      { id: "cta-terms", route: "terms", label: "תנאי שימוש ופרטיות", cls: "btn btn-ghost" }
+    ],
+    host: [
+      { id: "cta-host-matches", route: "host-matches", label: "בקשות מתאימות לאירוח", cls: "btn btn-primary" },
+      { id: "cta-host-schedule", route: "host-schedule", label: "לוח אירוחים", cls: "btn btn-secondary" },
+      { id: "cta-host-profile", route: "host-profile", label: "פרופיל משפחה", cls: "btn btn-ghost" }
+    ],
+    admin: [
+      { id: "cta-admin-requests", route: "admin-requests", label: "דשבורד בקשות", cls: "btn btn-primary" },
+      { id: "cta-admin-hosts", route: "admin-hosts", label: "אישור וניהול מארחים", cls: "btn btn-secondary" },
+      { id: "cta-admin-support", route: "admin-support", label: "פניות תמיכה", cls: "btn btn-ghost" }
+    ]
+  };
+
   function escapeHtml(str) {
     return String(str)
       .replace(/&/g, "&amp;")
@@ -8,6 +31,25 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
+  }
+
+  function renderRoleCtasHtml(currentRole) {
+    const ctas = ROLE_HERO_CTAS[currentRole] || ROLE_HERO_CTAS.visitor;
+    return ctas
+      .map(function (cta) {
+        return (
+          '<a class="' +
+          escapeHtml(cta.cls) +
+          '" id="' +
+          escapeHtml(cta.id) +
+          '" href="#' +
+          escapeHtml(cta.route) +
+          '">' +
+          escapeHtml(cta.label) +
+          "</a>"
+        );
+      })
+      .join("");
   }
 
   function renderHomePage(navConfig, currentRole) {
@@ -43,9 +85,7 @@
       '<h1 id="home-hero-title">בכל מקום בישראל · Anywhere in Israel</h1>' +
       "<p>מחברים בין סטודנטים, עולים חדשים, חיילים בודדים ומבקרים המחפשים שולחן שבת או חג חם — לבין משפחות מארחות פתוחות לב בכל רחבי הארץ.</p>" +
       '<div class="cta-row">' +
-      '<a class="btn btn-primary" id="cta-find-hosting" href="#request">אני מחפש/ת אירוח</a>' +
-      '<a class="btn btn-secondary" id="cta-offer-hosting" href="#host-apply">אנחנו רוצים לארח</a>' +
-      '<a class="btn btn-ghost" href="#terms">תנאי שימוש ופרטיות</a>' +
+      renderRoleCtasHtml(currentRole) +
       "</div>" +
       "</section>" +
       '<section class="home-section" aria-labelledby="how-it-works-title">' +
@@ -105,13 +145,17 @@
       '<input id="infra-note" placeholder="הערה קצרה" value="בדיקת תשתית" aria-label="הערה קצרה" />' +
       '<button type="button" class="btn btn-navy" id="btn-send-check">שלח ל-DB</button>' +
       '<button type="button" class="btn btn-secondary" id="btn-load-checks">רענן רשומות</button>' +
+      '<button type="button" class="btn btn-secondary" id="countButton">ספור רשומות</button>' +
       "</div>" +
+      '<div role="status" id="countResult" class="field-hint"></div>' +
       '<pre class="status-output" id="infra-output">בודק חיבור ל-Backend...</pre>' +
       "</section>"
     );
   }
 
-  function renderTermsPage() {
+  function renderTermsPage(currentRole) {
+    const role = currentRole || (window.AII_AUTH && window.AII_AUTH.role) || "visitor";
+    const primaryCta = (ROLE_HERO_CTAS[role] || ROLE_HERO_CTAS.visitor)[0];
     return (
       '<nav class="breadcrumb" aria-label="פירורי לחם">' +
       '<a href="#home">דף הבית</a>' +
@@ -155,8 +199,11 @@
       '<p>לכל שאלה, דיווח על בעיה או בקשה בנושא פרטיות ונגישות, ניתן לפנות אלינו דרך <a href="#support">טופס יצירת הקשר</a>.</p>' +
       "</section>" +
       '<div class="cta-row">' +
-      '<a class="btn btn-primary" href="#request">אני מחפש/ת אירוח</a>' +
-      '<a class="btn btn-secondary" href="#host-apply">אנחנו רוצים לארח</a>' +
+      '<a class="btn btn-primary" href="#' +
+      escapeHtml(primaryCta.route) +
+      '">' +
+      escapeHtml(primaryCta.label) +
+      "</a>" +
       '<a class="btn btn-secondary" href="#home">חזרה לדף הבית</a>' +
       "</div>" +
       "</article>"
@@ -164,6 +211,7 @@
   }
 
   window.AII_HOME = {
+    ROLE_HERO_CTAS: ROLE_HERO_CTAS,
     renderHomePage: renderHomePage,
     renderTermsPage: renderTermsPage
   };
