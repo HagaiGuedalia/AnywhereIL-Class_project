@@ -28,7 +28,7 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 ## Current state
 
 - Working: backend health check, writing and reading `infra_checks` records, and counting them (the "ספור רשומות" button, with unit tests in `backend/test_count.py`).
-- Host screens (demo data in memory, no API yet): the application form at `#host-apply` (AB#221), application review at `#admin-hosts` (AB#240) and the host profile at `#host-profile` (AB#222). Fields and validation are shared in `frontend/host-form.js`. A screen registers itself in `window.AII_SCREENS[route]`. Screen tests: `docker run --rm -v ./frontend:/app -w /app node:24-alpine node --test`.
+- Host screens (demo data in memory, no API yet): the application form at `#host-apply` (AB#221), application review and host management at `#admin-hosts` (AB#240, AB#236) and the host profile at `#host-profile` (AB#222). Fields and validation are shared in `frontend/host-form.js`. A screen registers itself in `window.AII_SCREENS[route]`. Screen tests: `docker run --rm -v ./frontend:/app -w /app node:24-alpine node --test`.
 - Next: the core tables migration (guests, hosts, requests, matches), Google sign-in in Supabase, then each member's user stories according to [SPRINT_PLAN.md](SPRINT_PLAN.md).
 
 ## Ownership
