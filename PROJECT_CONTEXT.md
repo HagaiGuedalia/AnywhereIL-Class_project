@@ -28,6 +28,7 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 ## Current state
 
 - Working: backend health check, writing and reading `infra_checks` records, and counting them (the "ספור רשומות" button, with unit tests in `backend/test_count.py`).
+- Host applications (AB#221): validation rules and Hebrew field messages in `backend/host_applications.py`. There is no endpoint, form or table yet.
 - Next: the core tables migration (guests, hosts, requests, matches), Google sign-in in Supabase, then each member's user stories according to [SPRINT_PLAN.md](SPRINT_PLAN.md).
 
 ## Ownership
