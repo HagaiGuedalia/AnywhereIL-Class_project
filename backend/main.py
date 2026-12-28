@@ -1,15 +1,18 @@
 import os
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from supabase import Client, create_client
+
+from api_logging import configure_logging, invalid_input, log_request
+from auth import CurrentUser, dev_requested, get_current_user
 from requests_router import create_requests_router
 
 load_dotenv()
 
-SUPABASE_URL = os.getenv("SUPABASE_URL")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+configure_logging()
 
 app = FastAPI(title="Anywhere in Israel API")
 
@@ -22,18 +25,26 @@ app.add_middleware(
 )
 
 
+app.add_exception_handler(RequestValidationError, invalid_input)
+app.middleware("http")(log_request)
+
+
 def get_supabase() -> Client:
-    if not SUPABASE_URL or not SUPABASE_KEY:
-        raise HTTPException(
-            status_code=500,
-            detail="Missing SUPABASE_URL or SUPABASE_KEY in .env",
-        )
-    return create_client(SUPABASE_URL, SUPABASE_KEY)
+    url, key = os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_KEY")
+    if dev_requested() or not url or not key:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    return create_client(url, key)
 
 
 class CheckItem(BaseModel):
-    member_name: str
-    note: str = "Stage C1 check"
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    member_name: str = Field(min_length=1, max_length=120)
+    note: str = Field(default="Stage C1 check", min_length=1, max_length=1000)
+
+
+@app.get("/auth/me")
+def identity(user: CurrentUser = Depends(get_current_user)):
+    return user
 
 
 @app.get("/health")
@@ -41,7 +52,15 @@ def health_check():
     return {"status": "ok", "service": "anywhere-in-israel-backend"}
 
 
-@app.get("/checks")
+def reject_preview_headers(request: Request):
+    if "x-dev-role" in request.headers or "x-dev-user-id" in request.headers:
+        raise HTTPException(status_code=403, detail="Preview identities cannot use the database")
+
+
+checks = APIRouter(prefix="/checks", dependencies=[Depends(reject_preview_headers)])
+
+
+@checks.get("")
 def list_checks():
     try:
         supabase = get_supabase()
@@ -59,7 +78,7 @@ def list_checks():
         raise HTTPException(status_code=500, detail="Database read failed")
 
 
-@app.post("/checks")
+@checks.post("")
 def create_check(item: CheckItem):
     try:
         supabase = get_supabase()
@@ -75,7 +94,7 @@ def create_check(item: CheckItem):
         raise HTTPException(status_code=500, detail="Database write failed")
 
 
-@app.get("/checks/count")
+@checks.get("/count")
 def count_checks():
     client = get_supabase()
     try:
@@ -86,4 +105,6 @@ def count_checks():
         raise HTTPException(status_code=500, detail="Database count unavailable")
     return {"count": result.count}
 
+
+app.include_router(checks)
 app.include_router(create_requests_router(get_supabase))

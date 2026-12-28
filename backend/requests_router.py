@@ -4,16 +4,12 @@ import uuid
 from typing import Callable, List, Literal, Optional
 
 import httpx
-from fastapi import APIRouter, Depends, Header, HTTPException, status
-from pydantic import BaseModel, Field, field_validator
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from auth import CurrentUser, get_current_user, require_role
 
 # Aligned with database/002_hosts.sql and database/003_requests.sql (AB#179)
-DEV_USER_UUIDS = {
-    "dev_guest": "00000000-0000-4000-8000-000000000001",
-    "dev_host": "00000000-0000-4000-8000-000000000002",
-    "dev_admin": "00000000-0000-4000-8000-000000000003",
-}
-
 MEAL_LABELS = {
     "friday_dinner": "סעודת ליל שבת",
     "saturday_lunch": "סעודת שבת בצהריים",
@@ -38,24 +34,13 @@ KashrutCode = Literal["any", "kosher", "mehadrin"]
 GuestTypeCode = Literal["student", "oleh", "lone_soldier", "visitor"]
 
 
-def resolve_dev_guest_id(
-    x_dev_user_id: Optional[str] = Header(default=None, alias="X-Dev-User-Id"),
-) -> str:
-    """Sprint 1 temporary Dev Auth helper (per SPRINT_PLAN.md); replaced by Supabase JWT in #213/#214."""
-    raw = (x_dev_user_id or "dev_guest").strip()
-    if raw in DEV_USER_UUIDS:
-        return DEV_USER_UUIDS[raw]
-    try:
-        return str(uuid.UUID(raw))
-    except ValueError:
-        return DEV_USER_UUIDS["dev_guest"]
-
-
 class HostingRequestCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     cities: List[str] = Field(..., min_length=1)
     hosting_date: datetime.date
     guests_count: int = Field(default=1, ge=1, le=10)
-    meals: List[MealCode] = Field(..., min_length=1, max_length=3)
+    meals: List[MealCode] = Field(default_factory=list, max_length=3)
     sleeping: bool = False
     kashrut_level: KashrutCode = "any"
     notes: str = Field(default="", max_length=2000)
@@ -68,18 +53,18 @@ class HostingRequestCreate(BaseModel):
         for city in values:
             c = city.strip()
             if not c or "," in c:
-                raise ValueError("שם עיר אינו תקין.")
+                raise ValueError("Invalid city")
             if c not in cleaned:
                 cleaned.append(c)
         if not cleaned:
-            raise ValueError("יש לבחור לפחות עיר אחת.")
+            raise ValueError("At least one city is required")
         return cleaned
 
     @field_validator("hosting_date")
     @classmethod
     def validate_not_past(cls, value: datetime.date) -> datetime.date:
         if value < datetime.date.today():
-            raise ValueError("לא ניתן להגיש בקשה לתאריך שכבר עבר.")
+            raise ValueError("Past date is not allowed")
         return value
 
     @field_validator("meals")
@@ -89,8 +74,6 @@ class HostingRequestCreate(BaseModel):
         for meal in value:
             if meal not in seen:
                 seen.append(meal)
-        if not seen:
-            raise ValueError("יש לבחור לפחות ארוחה אחת.")
         return seen
 
     @field_validator("notes")
@@ -98,8 +81,17 @@ class HostingRequestCreate(BaseModel):
     def strip_notes(cls, value: str) -> str:
         return value.strip()
 
+    @model_validator(mode="after")
+    def validate_meals_or_sleeping(self) -> "HostingRequestCreate":
+        # Matches public.valid_meals(meals, sleeping) in database/002_hosts.sql & 003_requests.sql
+        if not self.sleeping and not self.meals:
+            raise ValueError("Select at least one meal or sleeping")
+        return self
+
 
 class AiBioDraftRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     guest_name: str = Field(default="", max_length=120)
     guest_type: GuestTypeCode = "student"
     cities: List[str] = Field(default_factory=list)
@@ -213,11 +205,11 @@ def create_requests_router(get_supabase_dep: Callable) -> APIRouter:
     @router.post("/requests", status_code=status.HTTP_201_CREATED)
     def submit_hosting_request(
         item: HostingRequestCreate,
-        guest_id: str = Depends(resolve_dev_guest_id),
+        user: CurrentUser = Depends(require_role("guest")),
         supabase=Depends(get_supabase_dep),
     ):
         record = {
-            "guest_id": guest_id,
+            "guest_id": str(user.id),
             "hosting_date": item.hosting_date.isoformat(),
             "cities": list(item.cities),
             "guests_count": item.guests_count,
@@ -253,6 +245,7 @@ def create_requests_router(get_supabase_dep: Callable) -> APIRouter:
     @router.get("/requests")
     def list_hosting_requests(
         city: Optional[str] = None,
+        user: CurrentUser = Depends(get_current_user),
         supabase=Depends(get_supabase_dep),
     ):
         try:
@@ -262,6 +255,10 @@ def create_requests_router(get_supabase_dep: Callable) -> APIRouter:
                 .order("created_at", desc=True)
                 .limit(50)
             )
+            if user.role == "guest":
+                query = query.eq("guest_id", str(user.id))
+            elif user.role == "host":
+                query = query.eq("status", "open")
             if city and city.strip():
                 query = query.contains("cities", [city.strip()])
             res = query.execute()

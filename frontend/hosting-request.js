@@ -109,7 +109,7 @@
       "</div>" +
       '<fieldset class="needs-fieldset" aria-describedby="meals-help">' +
       "<legend>ארוחות נדרשות וצורך בלינה (#195) *</legend>" +
-      '<p id="meals-help" class="field-hint">בחר/י לפחות ארוחה אחת וסמן/י האם נדרש מקום לינה. הפרטים יישמרו ב-requests ויוצגו למשפחה המארחת.</p>' +
+      '<p id="meals-help" class="field-hint">בחר/י אילו ארוחות נדרשות והאם נדרש מקום לינה (ניתן גם לינה בלבד). הפרטים יישמרו ב-requests ויוצגו למשפחה המארחת.</p>' +
       '<div class="choice-group" id="meals-checkbox-group">' +
       mealCheckboxes +
       "</div>" +
@@ -234,8 +234,8 @@
     if (!payload.cities || payload.cities.length === 0) {
       return "יש לבחור עיר לאירוח.";
     }
-    if (!payload.meals || payload.meals.length === 0) {
-      return "יש לבחור לפחות ארוחה אחת.";
+    if ((!payload.meals || payload.meals.length === 0) && !payload.sleeping) {
+      return "יש לבחור לפחות ארוחה אחת או לסמן צורך בלינה.";
     }
     return "";
   }
@@ -323,11 +323,19 @@
           });
           const data = await res.json();
           if (!res.ok) {
-            setError(
-              typeof data.detail === "string"
-                ? data.detail
-                : "שמירת הבקשה נכשלה — בדוק/י את השדות ואת חיבור השרת."
-            );
+            if (res.status === 401) {
+              setError("להגשת בקשת אירוח יש להתחבר כאורח/ת (או לבחור תפקיד אורח/ת בסרגל הפיתוח).");
+            } else if (res.status === 403) {
+              setError("רק משתמש בתפקיד אורח/ת יכול להגיש בקשת אירוח.");
+            } else if (res.status === 503) {
+              setError("בסיס הנתונים אינו מחובר כרגע (מצב תצוגת פיתוח מבודד או חסרים פרטי Supabase).");
+            } else {
+              setError(
+                typeof data.detail === "string"
+                  ? data.detail
+                  : "שמירת הבקשה נכשלה — בדוק/י את השדות ואת חיבור השרת."
+              );
+            }
             return;
           }
 
