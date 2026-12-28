@@ -5,14 +5,14 @@
   const hosts = [
     {
       id: "demo-1", application_status: "pending", full_name: "משפחת הדגמה א", phone: "0500000001", city: "בית שמש",
-      neighborhood: "שיינפלד", children_count: 4, english_level: "fluent", capacity: 3,
+      neighborhood: "שיינפלד", address: "רחוב הדוגמה 1", capacity: 3,
       allowed_meals: ["friday_dinner", "saturday_lunch"], kashrut_level: "mehadrin", sleeping: true,
-      about: "נשמח לארח סטודנטים ועולים חדשים."
+      about_family: "נשמח לארח סטודנטים ועולים חדשים."
     },
     {
       id: "demo-2", application_status: "pending", full_name: "משפחת הדגמה ב", phone: "0500000002", city: "חיפה",
-      neighborhood: "", children_count: 0, english_level: "basic", capacity: 1,
-      allowed_meals: ["friday_dinner"], kashrut_level: "kosher", sleeping: false, about: ""
+      neighborhood: null, address: null, capacity: 1,
+      allowed_meals: ["friday_dinner"], kashrut_level: "kosher", sleeping: false, about_family: null
     },
     {
       id: "demo-3", user_id: "dev_host", application_status: "approved", full_name: "משפחת הדגמה ג", phone: "0500000003",
