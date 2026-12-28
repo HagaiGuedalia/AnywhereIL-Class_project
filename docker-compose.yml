@@ -22,6 +22,7 @@ services:
       - ./frontend/host-form.js:/usr/share/nginx/html/host-form.js:ro
       - ./frontend/host-data.js:/usr/share/nginx/html/host-data.js:ro
       - ./frontend/host-apply.js:/usr/share/nginx/html/host-apply.js:ro
+      - ./frontend/admin-hosts.js:/usr/share/nginx/html/admin-hosts.js:ro
       - ./frontend/layout.js:/usr/share/nginx/html/layout.js:ro
       - ./frontend/navigation.json:/usr/share/nginx/html/navigation.json:ro
     depends_on:
