@@ -47,3 +47,4 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 - 2026-12-28: Corrected AI requirement in `PROJECT_CONTEXT.md` (the system uses AI per our course lecturer's guidelines) and added `SPRINT_PLAN.md` with the balanced 3-sprint plan for all 55 stories.
 - 2026-12-27: `main` reset to the Docker + Supabase baseline (PR #15). The full system was moved to `reference/full-system`. Restored the record-count feature (AB#256) and this file. Shortened the work plan.
 - AB#282 (story 179, pending deployment) · Define Supabase roles, institutions and guest profiles in database/001_guests.sql.
+- AB#283 (story 179, pending deployment) · Add host applications and single-use invitations in database/002_hosts.sql.
