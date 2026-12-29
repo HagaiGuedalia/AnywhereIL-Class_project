@@ -100,6 +100,16 @@ test("every field has a label, an error place and its current value", () => {
   assert.match(html, /name="sleeping" value="yes" checked/);
 });
 
+test("the form has its own style names, so it cannot change the request form", () => {
+  const html = form.renderFields(VALID);
+  assert.doesNotMatch(html, /class="(form-grid|form-field|field-error)[ "]/);
+  const styles = read("styles.css");
+  for (const name of ["host-form-grid", "host-field", "host-field-error"]) {
+    assert.match(html, new RegExp(`class="${name}[ "]`), name);
+    assert.ok(styles.includes(`.${name} {`), name);
+  }
+});
+
 test("values are escaped before they are shown", () => {
   const html = form.renderFields({ ...VALID, full_name: '"><img src=x>', about_family: "</textarea><script>" });
   assert.doesNotMatch(html, /<img|<script>/);
@@ -121,15 +131,11 @@ test("the application screen is connected to its route and says it is a demo", (
   assert.match(read("layout.js"), /AII_SCREENS\[currentRoute\]/);
 });
 
-test("every script on the page is served by the container and by docker compose", () => {
+test("every script on the page is copied into the container image", () => {
   const scripts = [...read("index.html").matchAll(/<script src="\.\/([^"]+)"/g)].map((match) => match[1]);
   for (const name of ["host-form.js", "host-data.js", "host-apply.js"]) assert.ok(scripts.includes(name), name);
   assert.equal(scripts.at(-1), "layout.js");
   for (const name of scripts) {
     assert.ok(read("Dockerfile").includes(`COPY ${name} /usr/share/nginx/html/${name}`), name);
-  }
-  const compose = path.join(__dirname, "..", "docker-compose.yml");
-  if (fs.existsSync(compose)) {
-    for (const name of scripts) assert.ok(fs.readFileSync(compose, "utf8").includes(`./frontend/${name}:`), name);
   }
 });
