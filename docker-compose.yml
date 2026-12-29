@@ -9,6 +9,7 @@ services:
       SUPABASE_KEY: ${SUPABASE_KEY:-}
       APP_ENV: ${APP_ENV:-production}
       DEV_AUTH_MODE: ${DEV_AUTH_MODE:-false}
+      HOST_ADMIN_API_ENABLED: ${HOST_ADMIN_API_ENABLED:-false}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
     healthcheck:

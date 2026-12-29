@@ -28,6 +28,16 @@ console.log(result.status, await result.json())
 
 These synthetic identities match database/tests/run.mjs. No Supabase users are provisioned. Missing, duplicated or mismatched values return 401. An authenticated user lacking the required role receives 403. A role selected in the browser proves nothing outside the isolated preview.
 
+## Host administration integration
+
+The host administration routes are disabled unless `HOST_ADMIN_API_ENABLED=true` and `DEV_AUTH_MODE` is off. They require the backend-only Supabase URL and service-role key, an existing database administrator role and a bearer token. For these routes only, Supabase Auth verifies the token remotely and the backend reads the current role from the database; it never trusts role claims or development headers. The regular `/auth/me` and other application routes still use the isolated development resolver and do not provide production login.
+
+`POST /admin/hosts` creates a new, unconfirmed Auth user, creates its pending host profile using the database RPC, then sends the invitation. Creating first is important: the Auth invite operation can reuse an existing unconfirmed identity. An existing email is rejected rather than adopted. These are separate external operations, not one transaction. If an operation times out or returns an unexpected result, the endpoint reports that the outcome needs reconciliation; do not blindly retry, invite an existing account or delete an identity. An authorized operator must inspect Auth and host profile state before deciding how to proceed. No automatic cleanup or retry is performed.
+
+`POST /admin/hosts/{id}/approve`, `/suspend` and `/restore` call the corresponding atomic database RPCs. Suspension accepts `{"reopen_future": true}` only when the caller explicitly chooses reassignment; the default refuses to suspend when future accepted stays exist. Changes to product policy and notifications remain undecided.
+
+The route tests use mocked provider calls. The Auth provider version, invitation delivery, role configuration, production credentials and partial-failure reconciliation still require an approved isolated Supabase Auth environment before enabling these routes. Never test them against shared Supabase without the owner's authorization.
+
 ## Persistent isolated preview
 
 The separate `database/local/compose.yml` project provides its own PostgreSQL volume, private PostgREST socket and loopback-only API. It does not use a Supabase URL or key. Use it only on a trusted workstation; development headers are not real authentication. Do not expose its API or attach untrusted containers. The seed contains synthetic `dev_guest`, `dev_host`, `dev_admin` and a pending applicant, with the UUIDs above. It is not a Supabase Auth login.

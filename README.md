@@ -31,6 +31,7 @@ Keep settings in the ignored root `.env`. Use the [template](.env.example) as a 
 | SUPABASE_KEY | Server-only Supabase secret for the same project |
 | APP_ENV | Defaults to production-safe settings. Use local only in an isolated development environment. |
 | DEV_AUTH_MODE | Keep false for normal startup. Local identity testing requires explicit local configuration and empty Supabase settings. |
+| HOST_ADMIN_API_ENABLED | Defaults to false. Opt-in host administration requires verified Supabase Auth and a server-only service-role key; see the backend guide. |
 
 The database owner manages schema changes. See [database documentation](database/README.md) and the [infrastructure check table](database/infra_checks.sql). Do not apply migrations to a shared project during setup.
 
