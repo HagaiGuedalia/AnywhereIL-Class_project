@@ -15,7 +15,7 @@ class HostingRequestUiTests(unittest.TestCase):
     def test_form_aligned_with_179_enums_and_includes_ai_helper(self):
         # #194 Submit hosting request + AI writing helper + window.AII_AUTH headers
         self.assertIn('id="hosting-request-form"', self.js)
-        self.assertIn('id="req-city"', self.js)
+        self.assertIn('id: "req-city"', self.js)
         self.assertIn('getElementById("selected-hosting-date")', self.js)
         self.assertIn('id="btn-ai-draft-bio"', self.js)
         self.assertIn("/ai/draft-bio", self.js)

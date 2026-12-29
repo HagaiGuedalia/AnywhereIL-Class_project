@@ -162,7 +162,7 @@ class HostingRequestApiTests(unittest.TestCase):
     def test_validation_rejects_past_date_empty_needs_invalid_kashrut_and_extra_fields(self):
         past_date = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
         bad_payloads = [
-            {"cities": ["תל אביב"], "hosting_date": past_date, "meals": ["friday_dinner"], "sleeping": False},
+            {"cities": ["תל אביב - יפו"], "hosting_date": past_date, "meals": ["friday_dinner"], "sleeping": False},
             {"cities": ["חיפה"], "hosting_date": self.future_date, "meals": [], "sleeping": False},
             {"cities": ["חיפה"], "hosting_date": self.future_date, "meals": ["seuda_shlishit"], "kashrut_level": "bad"},
             {"cities": ["חיפה"], "hosting_date": self.future_date, "meals": ["friday_dinner"], "extra_field": 1},
@@ -170,6 +170,18 @@ class HostingRequestApiTests(unittest.TestCase):
         for bad in bad_payloads:
             res = self.client.post("/requests", json=bad, headers=dev_headers("guest"))
             self.assertEqual(res.status_code, 422)
+
+    def test_only_official_locality_names_are_accepted(self):
+        def submit(*cities):
+            payload = {"cities": list(cities), "hosting_date": self.future_date, "meals": ["friday_dinner"]}
+            return self.client.post("/requests", json=payload, headers=dev_headers("guest"))
+
+        res = submit(" תל אביב - יפו ", "בית שמש")
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(res.json()["request"]["cities"], ["תל אביב - יפו", "בית שמש"])
+        for cities in (["תל אביב"], ["עיר שלא קיימת"], ["חיפה", "Haifa"]):
+            with self.subTest(cities=cities):
+                self.assertEqual(submit(*cities).status_code, 422)
 
     def test_preview_mode_isolation_blocks_unmocked_supabase_access(self):
         main.app.dependency_overrides.clear()

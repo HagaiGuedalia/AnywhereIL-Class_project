@@ -4,6 +4,8 @@ COPY index.html /usr/share/nginx/html/index.html
 COPY styles.css /usr/share/nginx/html/styles.css
 COPY home.js /usr/share/nginx/html/home.js
 COPY shabbat-date-picker.js /usr/share/nginx/html/shabbat-date-picker.js
+COPY localities.js /usr/share/nginx/html/localities.js
+COPY locality-picker.js /usr/share/nginx/html/locality-picker.js
 COPY hosting-request.js /usr/share/nginx/html/hosting-request.js
 COPY host-form.js /usr/share/nginx/html/host-form.js
 COPY host-data.js /usr/share/nginx/html/host-data.js
