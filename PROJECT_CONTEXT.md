@@ -42,6 +42,7 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 
 - Never commit `.env` or paste Supabase / AI keys anywhere (chat, logs, frontend code).
 - Database changes go in numbered SQL files under `database/` (for example `database/001_core_tables.sql`). They're applied in the Supabase SQL Editor by Hagai.
+- City names come only from the official Population Authority list (AB#292). Use `window.AII_LOCALITIES` in the site and `LOCALITIES` in `backend/localities.py`. Refresh both files with `python scripts/update_localities.py`.
 - One branch per task, `AB#<TaskID>` in commits, a PR with a review before merging.
 
 ## Change log
