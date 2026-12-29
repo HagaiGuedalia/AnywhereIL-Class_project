@@ -143,6 +143,12 @@ def verify(db):
     db.expect(f"SELECT application_status FROM host_profiles WHERE user_id={HOST}", "suspended")
     db.expect(f"SELECT status FROM requests WHERE id={FIRST}", "cancelled")
     print("Concurrent acceptance rejected after suspension")
+    db.sql(f"SET ROLE service_role; SELECT restore_host({ADMIN},{HOST});")
+    db.race("SET ROLE service_role; " + accept(FIRST),
+            f"SET ROLE service_role; SELECT suspend_host({ADMIN},{HOST});", "23514")
+    db.expect(f"SELECT application_status FROM host_profiles WHERE user_id={HOST}", "approved")
+    db.expect(f"SELECT status FROM requests WHERE id={FIRST}", "accepted")
+    print("Concurrent suspension rejected after future acceptance")
 
 
 def main():
