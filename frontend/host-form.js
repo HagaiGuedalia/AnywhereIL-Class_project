@@ -88,7 +88,7 @@
     const id = "host-" + field.name;
     const describe = ' aria-describedby="' + id + '-error"';
     const hint = field.required ? "" : ' <span class="field-optional">(לא חובה)</span>';
-    const error = '<p class="field-error" id="' + id + '-error" hidden></p>';
+    const error = '<p class="host-field-error" id="' + id + '-error" hidden></p>';
 
     if (field.type === "checkboxes" || field.type === "boolean") {
       const inputType = field.type === "boolean" ? "radio" : "checkbox";
@@ -100,7 +100,7 @@
         );
       });
       return (
-        '<fieldset class="form-field"><legend>' + escapeHtml(field.label) + hint + "</legend>" +
+        '<fieldset class="host-field"><legend>' + escapeHtml(field.label) + hint + "</legend>" +
         '<div class="choices">' + choices.join("") + "</div>" + error + "</fieldset>"
       );
     }
@@ -122,13 +122,13 @@
       control = '<input type="' + field.type + '"' + common + limits + direction + complete + ' value="' + escapeHtml(current) + '" />';
     }
     return (
-      '<div class="form-field' + (field.type === "textarea" ? " form-field-wide" : "") + '"><label for="' + id + '">' +
+      '<div class="host-field' + (field.type === "textarea" ? " host-field-wide" : "") + '"><label for="' + id + '">' +
       escapeHtml(field.label) + hint + "</label>" + control + error + "</div>"
     );
   }
 
   function renderFields(values) {
-    return '<div class="form-grid">' + FIELDS.map((field) => renderField(field, (values || {})[field.name])).join("") + "</div>";
+    return '<div class="host-form-grid">' + FIELDS.map((field) => renderField(field, (values || {})[field.name])).join("") + "</div>";
   }
 
   function showErrors(formElement, errors) {
