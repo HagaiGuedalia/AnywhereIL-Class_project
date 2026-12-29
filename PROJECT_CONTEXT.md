@@ -30,7 +30,7 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 - Working: backend health check, writing and reading `infra_checks` records, and counting them (the "ספור רשומות" button, with unit tests in `backend/test_count.py`).
 - The five database migrations are on main. Shared deployment is a separate step.
 - AB#287 adds validated infrastructure endpoints, safe request logs and [isolated local identity dependencies](backend/DEVELOPMENT.md). Preview identities cannot access Supabase. Google sign-in remains planned.
-- Host applications (AB#221): validation rules and Hebrew field messages in `backend/host_applications.py`. There is no endpoint, form or table yet.
+- Host applications (AB#221): validation rules and Hebrew field messages in `backend/host_applications.py`. Fields follow `database/002_hosts.sql`, and optional fields left empty are saved as null. There is no endpoint yet.
 
 ## Ownership
 
