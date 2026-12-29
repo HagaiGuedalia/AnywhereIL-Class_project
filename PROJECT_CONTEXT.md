@@ -30,7 +30,7 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 - Working: backend health check, writing and reading `infra_checks` records, and counting them (the "ספור רשומות" button, with unit tests in `backend/test_count.py`).
 - The five database migrations are on main. Shared deployment is a separate step.
 - AB#287 adds validated infrastructure endpoints, safe request logs and [isolated local identity dependencies](backend/DEVELOPMENT.md). Preview identities cannot access Supabase. Google sign-in remains planned.
-- Host applications (AB#221): validation rules and Hebrew field messages in `backend/host_applications.py`. There is no endpoint, form or table yet.
+- Host applications (AB#221): validation rules and Hebrew field messages in `backend/host_applications.py`. Fields follow `database/002_hosts.sql`, and optional fields left empty are saved as null. There is no endpoint yet.
 - Host screens (demo data in memory, no API yet): the application form at `#host-apply` (AB#221), application review at `#admin-hosts` (AB#240) and the host profile at `#host-profile` (AB#222). Fields and validation are shared in `frontend/host-form.js`. A screen registers itself in `window.AII_SCREENS[route]`. Screen tests: `docker run --rm -v ./frontend:/app -w /app node:24-alpine node --test`.
 
 ## Ownership
@@ -43,6 +43,7 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 
 - Never commit `.env` or paste Supabase / AI keys anywhere (chat, logs, frontend code).
 - Database changes go in numbered SQL files under `database/` (for example `database/001_core_tables.sql`). They're applied in the Supabase SQL Editor by Hagai.
+- City names come only from the official Population Authority list (AB#292). Use `window.AII_LOCALITIES` in the site and `LOCALITIES` in `backend/localities.py`. Refresh both files with `python scripts/update_localities.py`.
 - One branch per task, `AB#<TaskID>` in commits, a PR with a review before merging.
 
 ## Change log

@@ -810,6 +810,43 @@ pre.status-output {
   color: #7a4e0d;
 }
 
+/* Searchable locality field (AB#292) */
+.locality-picker {
+  position: relative;
+}
+
+.locality-picker [role="listbox"] {
+  position: absolute;
+  z-index: 20;
+  inset-inline: 0;
+  top: calc(100% + 4px);
+  max-height: 260px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+}
+
+.locality-picker [role="option"] {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.locality-picker [role="option"][aria-selected="true"],
+.locality-picker [role="option"][id]:hover {
+  background: var(--brand-gold-soft);
+}
+
+.locality-picker .locality-empty {
+  color: var(--text-secondary);
+  cursor: default;
+}
+
 /* Host details form (#221) */
 .host-form-grid {
   display: grid;
