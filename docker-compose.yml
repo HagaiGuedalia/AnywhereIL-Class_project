@@ -1,29 +1,34 @@
 services:
   backend:
     build: ./backend
-    container_name: aii-backend
     ports:
       - "127.0.0.1:8000:8000"
-    env_file:
-      - .env
-    volumes:
-      - ./backend:/app
+    # Pass only server settings. A fresh checkout needs no keys for /health.
+    environment:
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_KEY: ${SUPABASE_KEY:-}
+      APP_ENV: ${APP_ENV:-production}
+      DEV_AUTH_MODE: ${DEV_AUTH_MODE:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
     restart: unless-stopped
 
   frontend:
     build: ./frontend
-    container_name: aii-frontend
     ports:
       - "127.0.0.1:3000:80"
-    volumes:
-      - ./frontend/index.html:/usr/share/nginx/html/index.html:ro
-      - ./frontend/styles.css:/usr/share/nginx/html/styles.css:ro
-      - ./frontend/home.js:/usr/share/nginx/html/home.js:ro
-      - ./frontend/host-form.js:/usr/share/nginx/html/host-form.js:ro
-      - ./frontend/host-data.js:/usr/share/nginx/html/host-data.js:ro
-      - ./frontend/host-apply.js:/usr/share/nginx/html/host-apply.js:ro
-      - ./frontend/layout.js:/usr/share/nginx/html/layout.js:ro
-      - ./frontend/navigation.json:/usr/share/nginx/html/navigation.json:ro
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
