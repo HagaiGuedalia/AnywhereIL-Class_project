@@ -28,6 +28,24 @@ console.log(result.status, await result.json())
 
 These synthetic identities match database/tests/run.mjs. No Supabase users are provisioned. Missing, duplicated or mismatched values return 401. An authenticated user lacking the required role receives 403. A role selected in the browser proves nothing outside the isolated preview.
 
+## Persistent isolated preview
+
+The separate `database/local/compose.yml` project provides its own PostgreSQL volume, private PostgREST socket and loopback-only API. It does not use a Supabase URL or key. Use it only on a trusted workstation; development headers are not real authentication. Do not expose its API or attach untrusted containers. The seed contains synthetic `dev_guest`, `dev_host`, `dev_admin` and a pending applicant, with the UUIDs above. It is not a Supabase Auth login.
+
+From the repository root:
+
+```powershell
+docker compose -f database/local/compose.yml up --build -d
+docker compose -f database/local/compose.yml ps
+docker compose -f database/local/compose.yml down
+```
+
+The API is at `http://127.0.0.1:18279` by default; `AII_PREVIEW_PORT` changes the loopback port. Stopping the project does not remove its named database volume. Initial migrations and seed run only on a new volume; later schema changes require a reviewed upgrade, not a volume reset. Never point preview components at a shared database or load real credentials. See `/local/hosts` and `/local/hosts/{id}/{approve|suspend|restore}` for admin-only preview exercises; the request endpoints reuse the application router. The normal Compose stack and production entry point are unchanged.
+
+For the dedicated disposable PostgreSQL test container, `python database/tests/postgres_upgrade.py` creates uniquely named temporary test databases inside `anywhereil-293-postgres-test`, checks upgrade rollback, seed behavior and concurrency, and removes only those databases. It requires the named `postgres:16-alpine` container to be running with the test roles already present.
+
+After building the preview API image, `python database/tests/postgres_preview.py` exercises preview access, request persistence and suspension across an API restart against that same test container. It creates and removes uniquely named temporary database, role, socket volume and API/PostgREST containers; it does not start another PostgreSQL container.
+
 ## Adding a protected endpoint
 
 ```python

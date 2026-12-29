@@ -16,8 +16,8 @@ try {
     create role anon;
     create role service_role bypassrls;
     create schema auth;
-    create table auth.users(id uuid primary key, label text);
-    insert into auth.users values (${ids.guest},'dev_guest'),(${ids.host},'dev_host'),(${ids.admin},'dev_admin');
+    create table auth.users(id uuid primary key, label text, email text, email_confirmed_at timestamptz);
+    insert into auth.users(id,label) values (${ids.guest},'dev_guest'),(${ids.host},'dev_host'),(${ids.admin},'dev_admin');
     grant usage on schema auth to authenticated;
     create function auth.uid() returns uuid language sql stable as
       $$ select current_setting('test.uid')::uuid $$;
@@ -31,7 +31,7 @@ try {
     for (let i=1; i<blocks.length; i+=2) {
       const run = () => db.exec(blocks[i+1])
       if (blocks[i] === 'next') await run()
-      else await assert.rejects(run, {code: blocks[i].split(' ')[1]})
+      else await assert.rejects(run, {code: blocks[i].split(' ')[1]}).catch(e => { console.error('Expected',blocks[i], 'SQL', blocks[i+1]); throw e })
     }
     console.log('Passed',file)
   }

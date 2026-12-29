@@ -18,7 +18,7 @@ reset role;
 insert into user_roles(user_id,role) values (:host,'host');
 -- fails 23514
 update host_profiles set application_status='approved';
--- fails 23503
+-- fails 42501
 update host_profiles set application_status='approved', approved_by=:guest;
 -- fails 23514
 update host_profiles set allowed_meals='{friday_dinner,friday_dinner}';
