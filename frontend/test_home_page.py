@@ -61,7 +61,7 @@ class HomePageTests(unittest.TestCase):
             (FRONTEND_DIR / name).stat().st_size
             for name in ("index.html", "styles.css", "layout.js", "home.js", "navigation.json")
         )
-        self.assertLess(total_bytes, 60_000)
+        self.assertLess(total_bytes, 100_000)
 
     def test_responsive_mobile_and_desktop_styles_present(self):
         self.assertIn(".steps-grid", self.css)

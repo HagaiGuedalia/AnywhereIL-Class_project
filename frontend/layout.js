@@ -370,6 +370,22 @@
     } else if (
       currentRoute === "request" &&
       activeDef.roles.includes(currentRole) &&
+      window.AII_HOSTING_REQUEST &&
+      window.AII_HOSTING_REQUEST.renderHostingRequestPage
+    ) {
+      main.innerHTML = window.AII_HOSTING_REQUEST.renderHostingRequestPage();
+      window.AII_HOSTING_REQUEST.mountHostingRequestPage();
+    } else if (
+      currentRoute === "request" &&
+      activeDef.roles.includes(currentRole) &&
+      window.AII_HOSTING_REQUEST &&
+      window.AII_HOSTING_REQUEST.renderHostingRequestPage
+    ) {
+      main.innerHTML = window.AII_HOSTING_REQUEST.renderHostingRequestPage();
+      window.AII_HOSTING_REQUEST.mountHostingRequestPage();
+    } else if (
+      currentRoute === "request" &&
+      activeDef.roles.includes(currentRole) &&
       window.AII_DATE_PICKER &&
       window.AII_DATE_PICKER.renderRequestDateSection
     ) {

@@ -8,6 +8,7 @@ from supabase import Client, create_client
 
 from api_logging import configure_logging, invalid_input, log_request
 from auth import CurrentUser, dev_requested, get_current_user
+from requests_router import create_requests_router
 
 load_dotenv()
 
@@ -106,3 +107,4 @@ def count_checks():
 
 
 app.include_router(checks)
+app.include_router(create_requests_router(get_supabase))

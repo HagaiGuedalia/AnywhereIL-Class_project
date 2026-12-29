@@ -53,3 +53,4 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 - AB#284 (story 179, pending deployment) · Model grouped hosting requests and host visibility in database/003_requests.sql.
 - AB#285 (story 179, pending deployment) · Enforce matching and completed-stay feedback in database/004_matching.sql.
 - AB#286 (story 179, pending deployment) · Unify support tickets and document the ER model in database/005_support.sql.
+- AB#266 / AB#267 / AB#268 (stories #194, #195) · Added hosting request submission API (`POST/GET /requests` with `backend/auth.py` guards), AI bio helper (`POST /ai/draft-bio` with fallback), and guest request form with meals/sleeping and host preview card.

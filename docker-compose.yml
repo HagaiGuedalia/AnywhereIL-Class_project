@@ -9,6 +9,8 @@ services:
       SUPABASE_KEY: ${SUPABASE_KEY:-}
       APP_ENV: ${APP_ENV:-production}
       DEV_AUTH_MODE: ${DEV_AUTH_MODE:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
       interval: 10s
