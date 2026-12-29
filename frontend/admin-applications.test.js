@@ -6,6 +6,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 global.window = {};
+require("./localities.js");
+require("./locality-picker.js");
 require("./host-form.js");
 require("./host-data.js");
 require("./admin-hosts.js");

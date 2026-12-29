@@ -7,6 +7,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 global.window = {};
+require("./localities.js");
+require("./locality-picker.js");
 require("./host-form.js");
 require("./host-data.js");
 require("./host-apply.js");
@@ -73,7 +75,7 @@ test("limits and messages match the backend", () => {
   for (const capacity of [0, 21, 2.5, NaN]) {
     assert.deepEqual(errorsFor({ capacity }), { capacity: "יש להזין מספר שלם בין 1 ל-20" });
   }
-  for (const [field, limit] of [["full_name", 120], ["city", 100], ["neighborhood", 120], ["address", 300], ["about_family", 2000]]) {
+  for (const [field, limit] of [["full_name", 120], ["neighborhood", 120], ["address", 300], ["about_family", 2000]]) {
     assert.deepEqual(errorsFor({ [field]: "א".repeat(limit) }), {});
     assert.deepEqual(errorsFor({ [field]: "א".repeat(limit + 1) }), { [field]: `אפשר להזין עד ${limit} תווים` });
   }
@@ -82,6 +84,33 @@ test("limits and messages match the backend", () => {
   }
   assert.deepEqual(errorsFor({ kashrut_level: "vegan" }), { kashrut_level: "יש לבחור ערך מהרשימה" });
   assert.deepEqual(errorsFor({ allowed_meals: ["breakfast"] }), { allowed_meals: "יש לבחור ערך מהרשימה" });
+});
+
+test("the city must be an official locality and is saved with its official name", () => {
+  const error = { city: "יש לבחור עיר או יישוב מהרשימה" };
+  for (const city of ["עיר שלא קיימת", "תל אביב", "א".repeat(101)]) assert.deepEqual(errorsFor({ city }), error);
+  assert.deepEqual(errorsFor({ city: "תל אביב - יפו" }), {});
+  assert.equal(form.parseEntries([["city", " תל אביב-יפו "]]).city, "תל אביב - יפו");
+  assert.equal(form.parseEntries([["city", "עיר שלא קיימת"]]).city, "עיר שלא קיימת");
+});
+
+test("the city is the shared search field and keeps its label, error place and value", () => {
+  const input = form.renderFields(VALID).match(/<input[^>]*name="city"[^>]*>/)[0];
+  for (const part of ['id="host-city"', 'role="combobox"', 'aria-required="true"', 'aria-describedby="host-city-error"', 'value="בית שמש"']) {
+    assert.ok(input.includes(part), part);
+  }
+});
+
+test("binding the form turns on the city search", (t) => {
+  const input = {};
+  const mounted = [];
+  t.mock.method(window.AII_LOCALITIES, "mount", (element) => mounted.push(element));
+  form.bindForm({
+    querySelector: () => ({}),
+    querySelectorAll: (selector) => (selector === '[role="combobox"]' ? [input] : []),
+    addEventListener() {}
+  });
+  assert.deepEqual(mounted, [input]);
 });
 
 test("every field has a label, an error place and its current value", () => {
