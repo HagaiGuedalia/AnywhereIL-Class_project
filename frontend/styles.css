@@ -875,6 +875,7 @@ pre.status-output {
 }
 
 .host-field > input,
+.host-field .locality-picker > input,
 .host-field > select,
 .host-field > textarea {
   width: 100%;

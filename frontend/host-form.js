@@ -7,7 +7,7 @@
   const FIELDS = [
     { name: "full_name", label: "שם המשפחה", type: "text", required: true, max: 120, autocomplete: "name" },
     { name: "phone", label: "טלפון", type: "tel", required: true, autocomplete: "tel" },
-    { name: "city", label: "עיר", type: "text", required: true, max: 100, autocomplete: "address-level2" },
+    { name: "city", label: "עיר", type: "locality", required: true },
     { name: "neighborhood", label: "שכונה", type: "text", max: 120 },
     { name: "address", label: "כתובת", type: "text", max: 300, autocomplete: "street-address" },
     { name: "capacity", label: "כמה אורחים אפשר לארח", type: "number", required: true, min: 1, max: 20 },
@@ -43,6 +43,7 @@
       else if (field.type === "number") values[field.name] = first === "" ? null : Number(first);
       else if (field.type === "boolean") values[field.name] = first === "" ? null : first === "yes";
       else if (field.type === "tel") values[field.name] = first.replace(/[\s()-]/g, "");
+      else if (field.type === "locality") values[field.name] = window.AII_LOCALITIES.find(first) || first;
       // The table refuses empty text, so an optional field that was left empty is null.
       else values[field.name] = first === "" && !field.required ? null : first;
     });
@@ -60,6 +61,7 @@
       return valid ? "" : "יש להזין מספר שלם בין " + field.min + " ל-" + field.max;
     }
     if (field.type === "tel") return /^\+?[0-9]{7,15}$/.test(value) ? "" : "יש להזין מספר טלפון תקין";
+    if (field.type === "locality") return window.AII_LOCALITIES.find(value) === value ? "" : "יש לבחור עיר או יישוב מהרשימה";
     if (field.type === "select" || field.type === "checkboxes") {
       const allowed = field.options.map((option) => option[0]);
       return [].concat(value).every((item) => allowed.includes(item)) ? "" : "יש לבחור ערך מהרשימה";
@@ -106,13 +108,16 @@
     }
 
     const current = value === null || value === undefined ? "" : value;
-    const common = ' id="' + id + '" name="' + field.name + '"' + (field.required ? ' aria-required="true"' : "") + describe;
+    const attributes = (field.required ? ' aria-required="true"' : "") + describe;
+    const common = ' id="' + id + '" name="' + field.name + '"' + attributes;
     let control;
     if (field.type === "select") {
       const options = field.options.map(function (option) {
         return '<option value="' + option[0] + '"' + (option[0] === current ? " selected" : "") + ">" + escapeHtml(option[1]) + "</option>";
       });
       control = "<select" + common + '><option value="">בחירה</option>' + options.join("") + "</select>";
+    } else if (field.type === "locality") {
+      control = window.AII_LOCALITIES.renderField({ id: id, name: field.name, value: current, attributes: attributes });
     } else if (field.type === "textarea") {
       control = "<textarea" + common + ' rows="4">' + escapeHtml(current) + "</textarea>";
     } else {
@@ -150,6 +155,7 @@
   function bindForm(formElement, save) {
     const status = formElement.querySelector('[role="status"]');
     const button = formElement.querySelector('[type="submit"]');
+    formElement.querySelectorAll('[role="combobox"]').forEach((input) => window.AII_LOCALITIES.mount(input));
     formElement.addEventListener("submit", async function (event) {
       event.preventDefault();
       if (button.disabled) return;
