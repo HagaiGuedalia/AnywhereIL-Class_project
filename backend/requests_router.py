@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from auth import CurrentUser, get_current_user, require_role
+from localities import LOCALITIES
 
 # Aligned with database/002_hosts.sql and database/003_requests.sql (AB#179)
 MEAL_LABELS = {
@@ -52,8 +53,8 @@ class HostingRequestCreate(BaseModel):
         cleaned = []
         for city in values:
             c = city.strip()
-            if not c or "," in c:
-                raise ValueError("Invalid city")
+            if c not in LOCALITIES:
+                raise ValueError("City is not in the official list")
             if c not in cleaned:
                 cleaned.append(c)
         if not cleaned:
