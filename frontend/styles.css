@@ -811,35 +811,35 @@ pre.status-output {
 }
 
 /* Host details form (#221) */
-.form-grid {
+.host-form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 16px;
   margin: 16px 0;
 }
 
-.form-field {
+.host-field {
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.form-field-wide {
+.host-field-wide {
   grid-column: 1 / -1;
 }
 
-.form-field > label,
-.form-field > legend {
+.host-field > label,
+.host-field > legend {
   display: block;
   margin-bottom: 4px;
   padding: 0;
   font-weight: 700;
 }
 
-.form-field > input,
-.form-field > select,
-.form-field > textarea {
+.host-field > input,
+.host-field > select,
+.host-field > textarea {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid #7b8794;
@@ -849,11 +849,11 @@ pre.status-output {
   font: inherit;
 }
 
-.form-field > input[dir="ltr"] {
+.host-field > input[dir="ltr"] {
   text-align: right;
 }
 
-.form-field [aria-invalid="true"] {
+.host-field [aria-invalid="true"] {
   border-color: #b42318;
 }
 
@@ -880,7 +880,7 @@ textarea:focus-visible {
   font-weight: 400;
 }
 
-.field-error {
+.host-field-error {
   margin: 4px 0 0;
   color: #b42318;
   font-size: 0.9rem;
