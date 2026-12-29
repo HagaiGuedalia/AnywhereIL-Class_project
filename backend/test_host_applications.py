@@ -9,15 +9,14 @@ VALID = {
     "phone": "0501234567",
     "city": "בית שמש",
     "neighborhood": "שיינפלד",
-    "children_count": 4,
-    "english_level": "fluent",
+    "address": "רחוב הדוגמה 5",
     "capacity": 3,
     "allowed_meals": ["friday_dinner", "saturday_lunch"],
     "kashrut_level": "kosher",
     "sleeping": True,
-    "about": "אוהבים לארח סטודנטים ועולים חדשים.",
+    "about_family": "אוהבים לארח סטודנטים ועולים חדשים.",
 }
-OPTIONAL = {"neighborhood", "about"}
+OPTIONAL = {"neighborhood", "address", "about_family"}
 
 
 def errors_for(**changes):
@@ -41,10 +40,13 @@ class HostApplicationTests(unittest.TestCase):
                     HostApplication.model_validate(data)
                 self.assertEqual(field_errors(caught.exception), {field: "שדה חובה"})
 
-    def test_optional_fields_default_to_empty_text(self):
-        data = {key: value for key, value in VALID.items() if key not in OPTIONAL}
-        application = HostApplication.model_validate(data).model_dump()
-        self.assertEqual({key: application.get(key) for key in OPTIONAL}, {"neighborhood": "", "about": ""})
+    def test_optional_fields_left_empty_are_saved_as_null(self):
+        required = {key: value for key, value in VALID.items() if key not in OPTIONAL}
+        self.assertEqual(HostApplication.model_validate(required).model_dump(), {**required, **dict.fromkeys(OPTIONAL)})
+        for value in ("", "   ", None):
+            with self.subTest(value=value):
+                application = HostApplication.model_validate({**required, **dict.fromkeys(OPTIONAL, value)})
+                self.assertEqual(application.model_dump(), {**required, **dict.fromkeys(OPTIONAL)})
 
     def test_blank_required_text_is_reported_as_missing(self):
         for field in ("full_name", "phone", "city"):
@@ -57,20 +59,18 @@ class HostApplicationTests(unittest.TestCase):
         self.assertEqual(application.model_dump().get("full_name"), "משפחת לוי")
 
     def test_text_length_limits(self):
-        for field, limit in {"full_name": 120, "city": 100, "neighborhood": 100, "about": 1000}.items():
+        for field, limit in {"full_name": 120, "city": 100, "neighborhood": 120, "address": 300, "about_family": 2000}.items():
             with self.subTest(field=field):
                 self.assertEqual(errors_for(**{field: "א" * limit}), {})
                 self.assertEqual(errors_for(**{field: "א" * (limit + 1)}), {field: f"אפשר להזין עד {limit} תווים"})
 
     def test_number_limits(self):
-        for field, low, high in (("children_count", 0, 20), ("capacity", 1, 20)):
-            message = f"יש להזין מספר שלם בין {low} ל-{high}"
-            for value in (low, high):
-                with self.subTest(field=field, value=value):
-                    self.assertEqual(errors_for(**{field: value}), {})
-            for value in (low - 1, high + 1, 2.5, "הרבה", True, None):
-                with self.subTest(field=field, value=value):
-                    self.assertEqual(errors_for(**{field: value}), {field: message})
+        for value in (1, 20):
+            with self.subTest(value=value):
+                self.assertEqual(errors_for(capacity=value), {})
+        for value in (0, 21, 2.5, "הרבה", True, None):
+            with self.subTest(value=value):
+                self.assertEqual(errors_for(capacity=value), {"capacity": "יש להזין מספר שלם בין 1 ל-20"})
 
     def test_phone_is_saved_without_separators(self):
         for typed, saved in (("050-123 4567", "0501234567"), ("+972 (50) 123-4567", "+972501234567")):
@@ -83,12 +83,18 @@ class HostApplicationTests(unittest.TestCase):
                 self.assertEqual(errors_for(phone=value), {"phone": "יש להזין מספר טלפון תקין"})
 
     def test_choices_outside_the_list_are_rejected(self):
-        for field, value in (("english_level", "expert"), ("kashrut_level", "vegan"), ("allowed_meals", ["breakfast"])):
+        for field, value in (("kashrut_level", "vegan"), ("allowed_meals", ["breakfast"])):
             with self.subTest(field=field):
                 self.assertEqual(errors_for(**{field: value}), {field: "יש לבחור ערך מהרשימה"})
 
-    def test_at_least_one_meal_is_required(self):
-        self.assertEqual(errors_for(allowed_meals=[]), {"allowed_meals": "יש לבחור לפחות סעודה אחת"})
+    def test_meals_can_be_empty_only_with_a_sleeping_place(self):
+        message = "יש לבחור לפחות סעודה אחת, אלא אם יש מקום לינה"
+        self.assertEqual(errors_for(allowed_meals=[], sleeping=True), {})
+        self.assertEqual(errors_for(allowed_meals=[], sleeping=False), {"allowed_meals": message})
+        self.assertEqual(
+            errors_for(allowed_meals=[], sleeping=None, city=""),
+            {"allowed_meals": message, "sleeping": "יש לבחור כן או לא", "city": "שדה חובה"},
+        )
 
     def test_repeated_meal_is_kept_once(self):
         application = HostApplication.model_validate({**VALID, "allowed_meals": ["saturday_lunch", "saturday_lunch"]})
@@ -100,7 +106,7 @@ class HostApplicationTests(unittest.TestCase):
                 self.assertEqual(errors_for(sleeping=value), {"sleeping": "יש לבחור כן או לא"})
 
     def test_applicant_cannot_set_fields_that_are_not_in_the_form(self):
-        for field, value in (("status", "approved"), ("role", "host"), ("observance", "dati_leumi")):
+        for field, value in (("status", "approved"), ("role", "host"), ("observance", "dati_leumi"), ("children_count", 4), ("english_level", "fluent")):
             with self.subTest(field=field):
                 self.assertEqual(errors_for(**{field: value}), {field: "שדה לא מוכר"})
 
@@ -108,8 +114,8 @@ class HostApplicationTests(unittest.TestCase):
         self.assertEqual(errors_for(city="", capacity=0).keys(), {"city", "capacity"})
 
     def test_messages_do_not_repeat_what_was_typed(self):
-        errors = errors_for(english_level="private text")
-        self.assertIn("english_level", errors)
+        errors = errors_for(kashrut_level="private text")
+        self.assertIn("kashrut_level", errors)
         self.assertNotIn("private text", str(errors))
 
 
