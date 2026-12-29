@@ -367,6 +367,14 @@
       wireInfraChecks();
     } else if (currentRoute === "terms" && window.AII_HOME && window.AII_HOME.renderTermsPage) {
       main.innerHTML = window.AII_HOME.renderTermsPage(currentRole);
+    } else if (
+      currentRoute === "request" &&
+      activeDef.roles.includes(currentRole) &&
+      window.AII_DATE_PICKER &&
+      window.AII_DATE_PICKER.renderRequestDateSection
+    ) {
+      main.innerHTML = window.AII_DATE_PICKER.renderRequestDateSection();
+      window.AII_DATE_PICKER.mountDatePicker();
     } else if (!activeDef.roles.includes(currentRole)) {
       main.innerHTML = renderUnauthorizedView(activeDef);
     } else {
