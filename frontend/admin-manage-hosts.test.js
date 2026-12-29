@@ -4,6 +4,8 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 
 global.window = {};
+require("./localities.js");
+require("./locality-picker.js");
 require("./host-form.js");
 require("./host-data.js");
 require("./admin-hosts.js");
