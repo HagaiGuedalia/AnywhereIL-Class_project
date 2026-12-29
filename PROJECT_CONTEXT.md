@@ -20,7 +20,7 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 | AI | Backend LLM API (planned, with deterministic fallback) | `backend/`, API key in `.env` only |
 | Sign-in | Google through Supabase Auth (planned) | |
 | Run | Docker Compose | `docker compose up --build` |
-| CI | GitHub Actions, check `backend-tests` | `.github/workflows/ci.yml` |
+| CI | GitHub Actions on every PR and push to main, including frontend tests in `backend-tests`. Database PRs also run `postgres-tests` | `.github/workflows/ci.yml` |
 
 - `demo_app/` is the Google AI Studio prototype. It's for reference only and isn't part of the running system.
 - The branch `reference/full-system` holds the earlier full system (SQLite, local sign-in). Use it only as a reference. Don't merge it back.
@@ -28,8 +28,10 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 ## Current state
 
 - Working: backend health check, writing and reading `infra_checks` records, and counting them (the "ספור רשומות" button, with unit tests in `backend/test_count.py`).
+- The five database migrations are on main. Shared deployment is a separate step.
+- AB#287 adds validated infrastructure endpoints, safe request logs and [isolated local identity dependencies](backend/DEVELOPMENT.md). Preview identities cannot access Supabase. Google sign-in remains planned.
+- Host applications (AB#221): validation rules and Hebrew field messages in `backend/host_applications.py`. There is no endpoint, form or table yet.
 - Host screens (demo data in memory, no API yet): the application form at `#host-apply` (AB#221), application review and host management at `#admin-hosts` (AB#240, AB#236) and the host profile at `#host-profile` (AB#222). Fields and validation are shared in `frontend/host-form.js`. A screen registers itself in `window.AII_SCREENS[route]`. Screen tests: `docker run --rm -v ./frontend:/app -w /app node:24-alpine node --test`.
-- Next: the core tables migration (guests, hosts, requests, matches), Google sign-in in Supabase, then each member's user stories according to [SPRINT_PLAN.md](SPRINT_PLAN.md).
 
 ## Ownership
 
@@ -52,3 +54,4 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 - AB#284 (story 179, pending deployment) · Model grouped hosting requests and host visibility in database/003_requests.sql.
 - AB#285 (story 179, pending deployment) · Enforce matching and completed-stay feedback in database/004_matching.sql.
 - AB#286 (story 179, pending deployment) · Unify support tickets and document the ER model in database/005_support.sql.
+- AB#266 / AB#267 / AB#268 (stories #194, #195) · Added hosting request submission API (`POST/GET /requests` with `backend/auth.py` guards), AI bio helper (`POST /ai/draft-bio` with fallback), and guest request form with meals/sleeping and host preview card.
