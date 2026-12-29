@@ -59,10 +59,18 @@ class HostApplicationTests(unittest.TestCase):
         self.assertEqual(application.model_dump().get("full_name"), "משפחת לוי")
 
     def test_text_length_limits(self):
-        for field, limit in {"full_name": 120, "city": 100, "neighborhood": 120, "address": 300, "about_family": 2000}.items():
+        for field, limit in {"full_name": 120, "neighborhood": 120, "address": 300, "about_family": 2000}.items():
             with self.subTest(field=field):
                 self.assertEqual(errors_for(**{field: "א" * limit}), {})
                 self.assertEqual(errors_for(**{field: "א" * (limit + 1)}), {field: f"אפשר להזין עד {limit} תווים"})
+
+    def test_city_must_be_an_official_locality(self):
+        for value in ("תל אביב - יפו", " ירושלים "):
+            with self.subTest(value=value):
+                self.assertEqual(errors_for(city=value), {})
+        for value in ("עיר שלא קיימת", "תל אביב", "א" * 101):
+            with self.subTest(value=value):
+                self.assertEqual(errors_for(city=value), {"city": "יש לבחור עיר או יישוב מהרשימה"})
 
     def test_number_limits(self):
         for value in (1, 20):

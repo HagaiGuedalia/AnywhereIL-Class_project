@@ -17,6 +17,8 @@ from pydantic import (
 )
 from pydantic_core import PydanticCustomError
 
+from localities import LOCALITIES
+
 Meal = Literal["friday_dinner", "saturday_lunch", "seuda_shlishit"]
 Kashrut = Literal["any", "kosher", "mehadrin"]
 
@@ -37,7 +39,7 @@ class HostApplication(BaseModel):
 
     full_name: str = Field(min_length=1, max_length=120)
     phone: Annotated[str, Field(min_length=1, pattern=r"^\+?[0-9]{7,15}$"), BeforeValidator(_without_separators)]
-    city: str = Field(min_length=1, max_length=100)
+    city: str = Field(min_length=1)
     neighborhood: _optional_text(120) = None
     address: _optional_text(300) = None
     capacity: StrictInt = Field(ge=1, le=20)
@@ -46,6 +48,13 @@ class HostApplication(BaseModel):
     sleeping: StrictBool
     allowed_meals: list[Meal]
     about_family: _optional_text(2000) = None
+
+    @field_validator("city")
+    @classmethod
+    def _official_locality(cls, city: str) -> str:
+        if city not in LOCALITIES:
+            raise PydanticCustomError("unknown_locality", "City is not in the official list")
+        return city
 
     @field_validator("allowed_meals")
     @classmethod
@@ -61,6 +70,7 @@ _MESSAGES = {
     "string_too_long": "אפשר להזין עד {max_length} תווים",
     "string_pattern_mismatch": "יש להזין מספר טלפון תקין",
     "literal_error": "יש לבחור ערך מהרשימה",
+    "unknown_locality": "יש לבחור עיר או יישוב מהרשימה",
     "no_meals": "יש לבחור לפחות סעודה אחת, אלא אם יש מקום לינה",
     "extra_forbidden": "שדה לא מוכר",
 }
