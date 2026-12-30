@@ -11,6 +11,7 @@ COPY host-form.js /usr/share/nginx/html/host-form.js
 COPY host-data.js /usr/share/nginx/html/host-data.js
 COPY host-apply.js /usr/share/nginx/html/host-apply.js
 COPY admin-hosts.js /usr/share/nginx/html/admin-hosts.js
+COPY host-profile.js /usr/share/nginx/html/host-profile.js
 COPY layout.js /usr/share/nginx/html/layout.js
 COPY navigation.json /usr/share/nginx/html/navigation.json
 

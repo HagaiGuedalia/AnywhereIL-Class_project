@@ -1,4 +1,4 @@
-// Demo data for the host screens. Kept in memory only, until the API (AB#271, AB#273) replaces it.
+// Demo data for the host screens. Kept in memory only, until the API (AB#271, AB#273, AB#276) replaces it.
 (function () {
   "use strict";
 
@@ -13,12 +13,23 @@
       id: "demo-2", application_status: "pending", full_name: "משפחת הדגמה ב", phone: "0500000002", city: "חיפה",
       neighborhood: null, address: null, capacity: 1,
       allowed_meals: ["friday_dinner"], kashrut_level: "kosher", sleeping: false, about_family: null
+    },
+    {
+      id: "demo-3", user_id: "dev_host", application_status: "approved", full_name: "משפחת הדגמה ג", phone: "0500000003",
+      city: "ירושלים", neighborhood: "קטמון", address: "רחוב הדוגמה 3", capacity: 4,
+      allowed_meals: ["friday_dinner", "saturday_lunch", "seuda_shlishit"], kashrut_level: "kosher", sleeping: true,
+      about_family: "אוהבים שולחן שבת מלא באורחים."
     }
   ];
   let nextId = hosts.length + 1;
 
+  // Copy only form fields, so a form can never change the status or the owner.
+  function formDetails(values) {
+    return structuredClone(Object.fromEntries(window.AII_HOST_FORM.fieldNames.map((name) => [name, values[name]])));
+  }
+
   async function submitApplication(values) {
-    const host = Object.assign({}, structuredClone(values), {
+    const host = Object.assign(formDetails(values), {
       id: "demo-" + nextId++,
       application_status: "pending"
     });
@@ -38,9 +49,26 @@
     return structuredClone(host);
   }
 
+  function findByUser(userId) {
+    return (userId && hosts.find((host) => host.user_id === userId)) || null;
+  }
+
+  async function getMyProfile(userId) {
+    return structuredClone(findByUser(userId));
+  }
+
+  async function saveMyProfile(userId, values) {
+    const host = findByUser(userId);
+    if (!host) throw new Error("No host profile");
+    Object.assign(host, formDetails(values));
+    return structuredClone(host);
+  }
+
   window.AII_HOST_DATA = {
     submitApplication: submitApplication,
     listApplications: listApplications,
-    decideApplication: decideApplication
+    decideApplication: decideApplication,
+    getMyProfile: getMyProfile,
+    saveMyProfile: saveMyProfile
   };
 })();
