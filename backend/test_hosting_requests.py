@@ -1,6 +1,5 @@
 import datetime
 import os
-from pathlib import Path
 import unittest
 from unittest.mock import patch
 
@@ -166,13 +165,8 @@ class HostingRequestApiTests(unittest.TestCase):
         self.assertEqual(list_res.json()["count"], 1)
         self.assertEqual(list_res.json()["requests"][0]["sleeping_label"], "נדרש מקום לינה")
 
-    def test_local_preview_fixture_uses_official_city_and_request_is_matchable(self):
-        repository = Path(__file__).resolve().parents[1]
-        seed = (repository / "database" / "local" / "seed.sql").read_text(encoding="utf-8")
-        verify = (repository / "database" / "local" / "verify.py").read_text(encoding="utf-8")
+    def test_official_city_request_is_accepted_and_matchable(self):
         self.assertIn("חיפה", LOCALITIES)
-        self.assertIn("'חיפה'", seed)
-        self.assertIn('"cities": ["חיפה"]', verify)
         response = self.client.post(
             "/requests",
             json={"cities": ["חיפה"], "hosting_date": self.future_date,

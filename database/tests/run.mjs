@@ -54,6 +54,8 @@ try {
       if (!seedIds[key]) throw new Error(`Unknown local seed placeholder: ${key}`)
       return seedIds[key]
     })
+  assert.match(seed, /'חיפה'/)
+  assert.match(read('local/verify.py'), /"cities": \["חיפה"\]/)
   await db.exec(seed)
   const applicant = seedIds.applicant
   const {rows: fixture} = await db.query(`
