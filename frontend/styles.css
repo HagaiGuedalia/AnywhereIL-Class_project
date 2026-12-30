@@ -969,3 +969,8 @@ textarea:focus-visible {
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+#host-manager .form-row label {
+  width: 100%;
+  font-weight: 700;
+}
