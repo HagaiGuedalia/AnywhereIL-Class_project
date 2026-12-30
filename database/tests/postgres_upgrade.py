@@ -29,12 +29,12 @@ INSERT INTO guest_profiles(user_id,full_name,phone,institution_id)
     SELECT {GUEST},'Guest','0500000000',id FROM institutions;
 INSERT INTO host_profiles(user_id,full_name,phone,city,capacity,allowed_meals,
                           kashrut_level,application_status,approved_by)
-    VALUES ({HOST},'Family','0500000001','Haifa',4,'{{friday_dinner}}','kosher','approved',{ADMIN});
+    VALUES ({HOST},'Family','0500000001','חיפה',4,'{{friday_dinner}}','kosher','approved',{ADMIN});
 INSERT INTO user_roles(user_id,role) VALUES ({HOST},'host');
 INSERT INTO host_invitations(token_hash,created_by,expires_at)
     VALUES (decode(repeat('11',32),'hex'),{ADMIN},now()+interval '1 day');
 INSERT INTO requests(id,guest_id,hosting_date,cities,guests_count,meals)
-    SELECT id,{GUEST},current_date+7,'{{Haifa}}',1,'{{friday_dinner}}'
+    SELECT id,{GUEST},current_date+7,'{{חיפה}}',1,'{{friday_dinner}}'
     FROM (VALUES ({FIRST}::uuid),({SECOND}::uuid)) AS dates(id);
 INSERT INTO matches(request_id,host_id) SELECT id,{HOST} FROM requests;
 """
@@ -107,14 +107,14 @@ def reproduce(db):
         INSERT INTO guest_profiles(user_id,full_name,phone,institution_id)
             SELECT {HOST},'Suspended','0500000002',id FROM institutions;
         INSERT INTO requests(guest_id,hosting_date,cities,guests_count,meals)
-            VALUES ({HOST},current_date+2,'{{Haifa}}',1,'{{friday_dinner}}');
+            VALUES ({HOST},current_date+2,'{{חיפה}}',1,'{{friday_dinner}}');
         UPDATE host_profiles SET application_status='approved';
         INSERT INTO user_roles(user_id,role) VALUES ({HOST},'host');""", "23505")
     db.sql("""BEGIN; UPDATE institutions SET active=false;
         UPDATE guest_profiles SET institution_id=institution_id;""", "23514")
     db.expect(f"""BEGIN; {accept(FIRST)} {accept(SECOND)}
         SELECT count(*) FROM requests WHERE status='accepted'; ROLLBACK;""", "2")
-    db.sql(f"""BEGIN; {accept(FIRST)} UPDATE host_profiles SET city='Acre';
+    db.sql(f"""BEGIN; {accept(FIRST)} UPDATE host_profiles SET city='עכו';
         UPDATE requests SET notes='Edited' WHERE id={FIRST};""", "23514")
     db.expect(f"""BEGIN; {accept(FIRST)}
         UPDATE requests SET status='completed' WHERE id={FIRST};
@@ -190,6 +190,11 @@ def main():
         fresh.sql("CREATE SCHEMA preview; CREATE TABLE preview.installation (ready boolean NOT NULL)")
         seed = (DB / "local" / "seed.sql").read_text(encoding="utf-8")
         fresh.sql(seed)
+        applicant = "'00000000-0000-4000-8000-000000000005'"
+        fresh.expect(f"SELECT count(*) FROM auth.users WHERE id={applicant}", "1")
+        fresh.expect(f"SELECT count(*) FROM host_profiles WHERE user_id={applicant} "
+                     "AND application_status='pending' AND city='חיפה'", "1")
+        fresh.expect(f"SELECT count(*) FROM user_roles WHERE user_id={applicant}", "0")
         fresh.expect("SELECT count(*) FROM user_roles", "3")
         fresh.sql(f"SELECT public.suspend_host({ADMIN},{HOST})")
         fresh.sql(seed)

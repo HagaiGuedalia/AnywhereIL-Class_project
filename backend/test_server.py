@@ -38,6 +38,12 @@ class IdentityTests(unittest.TestCase):
                 response = guarded.get("/" + role, headers=headers(selected))
                 self.assertEqual(response.status_code, 200 if selected == role else 403)
 
+    def test_roleless_applicant_identity(self):
+        response = self.api.get("/auth/me", headers=headers("applicant"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {
+            "id": "00000000-0000-4000-8000-000000000005", "role": None})
+
     def test_authentication_requires_one_matching_pair(self):
         for values in ({}, {"X-Dev-Role": "host"}, headers("visitor"),
                        {"X-Dev-User-Id": "dev_admin"},

@@ -14,14 +14,15 @@ Role = Literal["guest", "host", "admin"]
 @dataclass(frozen=True)
 class CurrentUser:
     id: UUID
-    role: Role
+    role: Role | None
 
 
-# Same order as database/tests/run.mjs. No Auth accounts are created here.
+# Keep these synthetic UUIDs aligned with database/local/seed.sql and database/tests/run.mjs.
 USERS = {
     "dev_guest": CurrentUser(UUID("00000000-0000-4000-8000-000000000001"), "guest"),
     "dev_host": CurrentUser(UUID("00000000-0000-4000-8000-000000000002"), "host"),
     "dev_admin": CurrentUser(UUID("00000000-0000-4000-8000-000000000003"), "admin"),
+    "dev_applicant": CurrentUser(UUID("00000000-0000-4000-8000-000000000005"), None),
 }
 
 
@@ -55,7 +56,7 @@ def get_current_user(request: Request) -> CurrentUser:
     ids = request.headers.getlist("x-dev-user-id")
     roles = request.headers.getlist("x-dev-role")
     user = USERS.get(ids[0]) if len(ids) == 1 else None
-    if user is None or roles != [user.role]:
+    if user is None or roles != [user.role or "applicant"]:
         raise denied
     return user
 

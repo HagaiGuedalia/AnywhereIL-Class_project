@@ -25,8 +25,11 @@ console.log(result.status, await result.json())
 | guest | dev_guest | 00000000-0000-4000-8000-000000000001 |
 | host | dev_host | 00000000-0000-4000-8000-000000000002 |
 | admin | dev_admin | 00000000-0000-4000-8000-000000000003 |
+| applicant (no database role) | dev_applicant | 00000000-0000-4000-8000-000000000005 |
 
 These synthetic identities match database/tests/run.mjs. No Supabase users are provisioned. Missing, duplicated or mismatched values return 401. An authenticated user lacking the required role receives 403. A role selected in the browser proves nothing outside the isolated preview.
+
+`dev_applicant` represents the pending host profile created by `database/local/seed.sql`. Its Auth fixture and host profile exist, but it deliberately has no `user_roles` row. Use `X-Dev-Role: applicant` only to select this local identity; it is not an application/database role. It can inspect `/auth/me`, but cannot create or list guest requests or exercise admin actions. The identity is only available in isolated development mode.
 
 ## Host administration integration
 
@@ -40,7 +43,7 @@ The route tests use mocked provider calls. The Auth provider version, invitation
 
 ## Persistent isolated preview
 
-The separate `database/local/compose.yml` project provides its own PostgreSQL volume, private PostgREST socket and loopback-only API. It does not use a Supabase URL or key. Use it only on a trusted workstation; development headers are not real authentication. Do not expose its API or attach untrusted containers. The seed contains synthetic `dev_guest`, `dev_host`, `dev_admin` and a pending applicant, with the UUIDs above. It is not a Supabase Auth login.
+The separate `database/local/compose.yml` project provides its own PostgreSQL volume, private PostgREST socket and loopback-only API. It does not use a Supabase URL or key. Use it only on a trusted workstation; development headers are not real authentication. Do not expose its API or attach untrusted containers. The seed contains synthetic `dev_guest`, `dev_host`, `dev_admin` and role-less `dev_applicant`, with the UUIDs above. It is not a Supabase Auth login.
 
 From the repository root:
 

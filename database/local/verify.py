@@ -7,6 +7,7 @@ from pathlib import Path
 import httpx
 
 host = "00000000-0000-4000-8000-000000000002"
+applicant = "00000000-0000-4000-8000-000000000005"
 marker = Path("/tmp/preview-check")
 api = httpx.Client(base_url="http://localhost:8000", trust_env=False)
 
@@ -28,13 +29,20 @@ if sys.argv[1] == "before":
     call("GET", "/local/hosts", "guest", 403)
     call("POST", f"/local/hosts/{host}/suspend", "host", 403)
     assert host_state() == "approved"
+    applicant_identity = call("GET", "/auth/me", "applicant")
+    assert applicant_identity == {"id": applicant, "role": None}
+    hosts = call("GET", "/local/hosts", "admin")
+    assert any(r["user_id"] == applicant and r["application_status"] == "pending" for r in hosts)
+    call("GET", "/requests", "applicant", 403)
     payload = {
-        "cities": ["Haifa"], "sleeping": True,
+        "cities": ["חיפה"], "sleeping": True,
         "hosting_date": str(datetime.date.today() + datetime.timedelta(days=10)),
         "notes": "preview-" + str(uuid.uuid4()),
     }
     result = call("POST", "/requests", "guest", 201, json=payload)
     marker.write_text(result["request"]["id"])
+    host_requests = call("GET", "/requests?city=%D7%97%D7%99%D7%A4%D7%94", "host")["requests"]
+    assert any(r["id"] == result["request"]["id"] for r in host_requests)
     call("POST", f"/local/hosts/{host}/suspend", "admin")
     assert host_state() == "suspended"
     call("GET", "/requests", "host", 403)

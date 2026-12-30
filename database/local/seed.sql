@@ -22,8 +22,8 @@ INSERT INTO public.guest_profiles(user_id,full_name,phone,institution_id)
 VALUES (:'guest','dev_guest','0500000001',:'school') ON CONFLICT (user_id) DO NOTHING;
 
 INSERT INTO public.host_profiles(user_id,full_name,phone,city,capacity,allowed_meals,sleeping,kashrut_level)
-VALUES (:'host','dev_host','0500000002','Haifa',4,'{friday_dinner}',true,'kosher'),
-       (:'applicant','Local applicant','0500000005','Haifa',2,'{friday_dinner}',true,'kosher')
+VALUES (:'host','dev_host','0500000002','חיפה',4,'{friday_dinner}',true,'kosher'),
+       (:'applicant','Local applicant','0500000005','חיפה',2,'{friday_dinner}',true,'kosher')
 ON CONFLICT (user_id) DO NOTHING;
 
 SELECT public.approve_host(:'admin',:'host') WHERE EXISTS (

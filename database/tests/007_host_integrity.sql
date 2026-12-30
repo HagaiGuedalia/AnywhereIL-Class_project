@@ -9,7 +9,7 @@ set time zone 'Pacific/Honolulu';
 insert into requests(guest_id,hosting_date,cities,guests_count,meals,notes)
 select '00000000-0000-4000-8000-000000000012',
        (statement_timestamp() at time zone 'Asia/Jerusalem')::date + delta,
-       '{Haifa}',1,'{friday_dinner}',label
+       '{חיפה}',1,'{friday_dinner}',label
 from (values (-1,'prior'),(0,'first'),(0,'alternate'),(1,'future')) as cases(delta,label);
 insert into matches(request_id,host_id)
 select id,:host from requests where guest_id='00000000-0000-4000-8000-000000000012';
@@ -35,16 +35,16 @@ update requests set status='completed',hosting_date=hosting_date-10 where notes=
 insert into feedback(request_id,author_id,rating) select id,:host,5 from requests where notes='future';
 -- next
 reset time zone;
-update host_profiles set city='Acre' where user_id=:host;
+update host_profiles set city='עכו' where user_id=:host;
 update requests set notes='revised',cities=cities where notes='future';
 select 1/count(*) from requests where notes='revised' and status='accepted';
 -- fails 23514
 update requests set guests_count=2 where notes='revised';
 -- fails 23514
-update requests set cities='{Tel Aviv}' where notes='revised';
+update requests set cities='{תל אביב - יפו}' where notes='revised';
 -- next
-update requests set cities='{Acre}' where notes='revised';
-update host_profiles set city='Haifa' where user_id=:host;
+update requests set cities='{עכו}' where notes='revised';
+update host_profiles set city='חיפה' where user_id=:host;
 delete from requests where guest_id='00000000-0000-4000-8000-000000000012';
 delete from auth.users where id='00000000-0000-4000-8000-000000000012';
 
@@ -69,15 +69,15 @@ reset role;
 set role service_role;
 -- fails 42501
 select public.create_invited_host(:guest,'00000000-0000-4000-8000-000000000013',
- 'invited@example.invalid','Invited','0500000013','Haifa',2::smallint,
+ 'invited@example.invalid','Invited','0500000013','חיפה',2::smallint,
  '{friday_dinner}'::public.meal[],false,'kosher'::public.kashrut);
 -- fails 23514
 select public.create_invited_host(:admin,'00000000-0000-4000-8000-000000000013',
- 'wrong@example.invalid','Invited','0500000013','Haifa',2::smallint,
+ 'wrong@example.invalid','Invited','0500000013','חיפה',2::smallint,
  '{friday_dinner}'::public.meal[],false,'kosher'::public.kashrut);
 -- next
 select public.create_invited_host(:admin,'00000000-0000-4000-8000-000000000013',
- 'invited@example.invalid','Invited','0500000013','Haifa',2::smallint,
+ 'invited@example.invalid','Invited','0500000013','חיפה',2::smallint,
  '{friday_dinner}'::public.meal[],false,'kosher'::public.kashrut);
 select public.approve_host(:admin,'00000000-0000-4000-8000-000000000013');
 select public.suspend_host(:admin,'00000000-0000-4000-8000-000000000013');
@@ -92,7 +92,7 @@ where user_id='00000000-0000-4000-8000-000000000013' and role='host';
 
 insert into requests(guest_id,hosting_date,cities,guests_count,meals,notes)
 values (:guest,(statement_timestamp() at time zone 'Asia/Jerusalem')::date+20,
- '{Haifa}',1,'{friday_dinner}','suspension fixture');
+ '{חיפה}',1,'{friday_dinner}','suspension fixture');
 insert into matches(request_id,host_id)
 select id,:host from requests where notes='suspension fixture';
 update requests set status='accepted',host_id=:host where notes='suspension fixture';

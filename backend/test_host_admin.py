@@ -18,7 +18,7 @@ HOST = "00000000-0000-4000-8000-000000000004"
 TOKEN = {"Authorization": "Bearer verified-token"}
 BODY = {
     "email": "family@example.invalid", "full_name": "Family", "phone": "0500000001",
-    "city": "Haifa", "capacity": 4, "meals": ["friday_dinner"],
+    "city": "חיפה", "capacity": 4, "meals": ["friday_dinner"],
     "sleeping": False, "kashrut": "kosher",
 }
 

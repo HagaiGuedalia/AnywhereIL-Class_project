@@ -46,6 +46,39 @@ try {
   await db.exec(`set test.uid = ${ids.admin}; set role authenticated;
     select 1/(1-count(*)) from guest_profiles;`)
   console.log('Passed privilege and cross-user checks')
+  await db.exec('reset role; create schema preview; create table preview.installation (ready boolean not null)')
+  const seedIds = {...ids, applicant: "'00000000-0000-4000-8000-000000000005'"}
+  const seed = read('local/seed.sql')
+    .replace(/^\\set.*$/gm, '')
+    .replace(/:'(\w+)'/g, (_, key) => {
+      if (!seedIds[key]) throw new Error(`Unknown local seed placeholder: ${key}`)
+      return seedIds[key]
+    })
+  await db.exec(seed)
+  const applicant = seedIds.applicant
+  const {rows: fixture} = await db.query(`
+    select h.city, h.application_status,
+           exists(select from public.user_roles where user_id=${applicant}) as has_role
+    from public.host_profiles h where h.user_id=${applicant}
+  `)
+  assert.deepEqual(fixture, [{city: 'חיפה', application_status: 'pending', has_role: false}])
+  await db.exec(`insert into public.requests(guest_id,hosting_date,cities,guests_count,meals)
+    values (${ids.guest}, current_date+30, '{חיפה}', 1, '{friday_dinner}')`)
+  const {rows: matching} = await db.query(`
+    select exists(
+      select from public.host_profiles h
+      join public.user_roles r on r.user_id=h.user_id and r.role='host'
+      join public.requests q on h.city=any(q.cities)
+      where h.application_status='approved' and q.hosting_date=current_date+30
+    ) as matchable
+  `)
+  assert.equal(matching[0].matchable, true)
+  await db.exec(`set role service_role; select public.approve_host(${ids.admin}, ${applicant}); reset role`)
+  const {rows: approvedApplicant} = await db.query(`
+    select role from public.user_roles where user_id=${applicant}
+  `)
+  assert.deepEqual(approvedApplicant, [{role: 'host'}])
+  console.log('Passed role-less local applicant seed, locality match, and host approval')
 } finally {
   await db.close()
 }
