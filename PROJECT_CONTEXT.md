@@ -31,6 +31,7 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 - The five database migrations are on main. Shared deployment is a separate step.
 - AB#287 adds validated infrastructure endpoints, safe request logs and [isolated local identity dependencies](backend/DEVELOPMENT.md). Preview identities cannot access Supabase. Google sign-in remains planned.
 - Host applications (AB#221): validation rules and Hebrew field messages in `backend/host_applications.py`. Fields follow `database/002_hosts.sql`, and optional fields left empty are saved as null. There is no endpoint yet.
+- Host screens (demo data in memory, no API yet): the application form at `#host-apply` (AB#221). Fields and validation are shared in `frontend/host-form.js`. A screen registers itself in `window.AII_SCREENS[route]`. Screen tests: `docker run --rm -v ./frontend:/app -w /app node:24-alpine node --test`.
 
 ## Ownership
 
