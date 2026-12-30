@@ -3,23 +3,6 @@
 
   const API_BASE = "http://localhost:8000";
 
-  const ISRAEL_CITIES = [
-    "ירושלים",
-    "תל אביב-יפו",
-    "חיפה",
-    "באר שבע",
-    "רעננה",
-    "מודיעין-מכבים-רעות",
-    "פתח תקווה",
-    "גבעת שמואל",
-    "רחובות",
-    "נתניה",
-    "אשדוד",
-    "הרצליה",
-    "צפת",
-    "אילת"
-  ];
-
   // Aligned with public.meal ENUM in database/002_hosts.sql (AB#179)
   const MEAL_OPTIONS = [
     { code: "friday_dinner", label: "סעודת ליל שבת (שישי בערב)" },
@@ -49,10 +32,6 @@
       window.AII_DATE_PICKER && window.AII_DATE_PICKER.renderRequestDateSection
         ? window.AII_DATE_PICKER.renderRequestDateSection()
         : "";
-
-    const cityOptions = ISRAEL_CITIES.map(function (c) {
-      return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + "</option>";
-    }).join("");
 
     const mealCheckboxes = MEAL_OPTIONS.map(function (m) {
       return (
@@ -89,10 +68,7 @@
       "</div>" +
       '<div class="form-field">' +
       '<label for="req-city">עיר מבוקשת *</label>' +
-      '<select id="req-city" name="city" required>' +
-      '<option value="">בחר/י עיר...</option>' +
-      cityOptions +
-      "</select>" +
+      window.AII_LOCALITIES.renderField({ id: "req-city", name: "city", attributes: ' aria-required="true"' }) +
       "</div>" +
       '<div class="form-field">' +
       '<label for="req-guests-count">מספר אורחים</label>' +
@@ -196,7 +172,8 @@
     const allergiesInput = document.getElementById("req-allergies");
     const notesInput = document.getElementById("req-notes");
 
-    const city = cityInput ? cityInput.value.trim() : "";
+    const typedCity = cityInput ? cityInput.value.trim() : "";
+    const city = window.AII_LOCALITIES.find(typedCity) || typedCity;
     const allergies = allergiesInput ? allergiesInput.value.trim() : "";
     const rawNotes = notesInput ? notesInput.value.trim() : "";
     const combinedNotes = allergies && rawNotes.indexOf(allergies) === -1
@@ -234,6 +211,9 @@
     if (!payload.cities || payload.cities.length === 0) {
       return "יש לבחור עיר לאירוח.";
     }
+    if (!payload.cities.every(function (city) { return window.AII_LOCALITIES.find(city) === city; })) {
+      return "יש לבחור עיר או יישוב מהרשימה.";
+    }
     if ((!payload.meals || payload.meals.length === 0) && !payload.sleeping) {
       return "יש לבחור לפחות ארוחה אחת או לסמן צורך בלינה.";
     }
@@ -244,6 +224,9 @@
     if (window.AII_DATE_PICKER && window.AII_DATE_PICKER.mountDatePicker) {
       window.AII_DATE_PICKER.mountDatePicker();
     }
+
+    const cityInput = document.getElementById("req-city");
+    if (cityInput) window.AII_LOCALITIES.mount(cityInput);
 
     const form = document.getElementById("hosting-request-form");
     const errEl = document.getElementById("request-form-error");
@@ -356,7 +339,6 @@
   }
 
   window.AII_HOSTING_REQUEST = {
-    ISRAEL_CITIES: ISRAEL_CITIES,
     MEAL_OPTIONS: MEAL_OPTIONS,
     renderHostingRequestPage: renderHostingRequestPage,
     mountHostingRequestPage: mountHostingRequestPage,

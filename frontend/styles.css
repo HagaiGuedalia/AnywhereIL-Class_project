@@ -809,3 +809,135 @@ pre.status-output {
   background: var(--brand-gold-soft);
   color: #7a4e0d;
 }
+
+/* Searchable locality field (AB#292) */
+.locality-picker {
+  position: relative;
+}
+
+.locality-picker [role="listbox"] {
+  position: absolute;
+  z-index: 20;
+  inset-inline: 0;
+  top: calc(100% + 4px);
+  max-height: 260px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+}
+
+.locality-picker [role="option"] {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.locality-picker [role="option"][aria-selected="true"],
+.locality-picker [role="option"][id]:hover {
+  background: var(--brand-gold-soft);
+}
+
+.locality-picker .locality-empty {
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+/* Host details form (#221) */
+.host-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.host-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.host-field-wide {
+  grid-column: 1 / -1;
+}
+
+.host-field > label,
+.host-field > legend {
+  display: block;
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.host-field > input,
+.host-field .locality-picker > input,
+.host-field > select,
+.host-field > textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #7b8794;
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.host-field > input[dir="ltr"] {
+  text-align: right;
+}
+
+.host-field [aria-invalid="true"] {
+  border-color: #b42318;
+}
+
+textarea:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+}
+
+.field-optional {
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.host-field-error {
+  margin: 4px 0 0;
+  color: #b42318;
+  font-size: 0.9rem;
+}
+
+.form-status {
+  min-height: 1.6em;
+  margin: 10px 0 0;
+}
+
+.demo-notice {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--brand-gold-soft);
+  color: #7a4e0d;
+  font-size: 0.9rem;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

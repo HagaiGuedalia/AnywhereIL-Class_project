@@ -3,15 +3,33 @@
 import re
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, StrictBool, StrictInt, ValidationError
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StrictInt,
+    ValidationError,
+    ValidationInfo,
+    field_validator,
+)
+from pydantic_core import PydanticCustomError
 
-EnglishLevel = Literal["native", "fluent", "conversational", "basic"]
+from localities import LOCALITIES
+
 Meal = Literal["friday_dinner", "saturday_lunch", "seuda_shlishit"]
 Kashrut = Literal["any", "kosher", "mehadrin"]
 
 
 def _without_separators(value):
     return re.sub(r"[\s()-]", "", value) if isinstance(value, str) else value
+
+
+def _optional_text(max_length):
+    """The table refuses empty text, so a field that was left empty is saved as null."""
+    return Annotated[str | None, Field(max_length=max_length), AfterValidator(lambda text: text or None)]
 
 
 class HostApplication(BaseModel):
@@ -21,19 +39,29 @@ class HostApplication(BaseModel):
 
     full_name: str = Field(min_length=1, max_length=120)
     phone: Annotated[str, Field(min_length=1, pattern=r"^\+?[0-9]{7,15}$"), BeforeValidator(_without_separators)]
-    city: str = Field(min_length=1, max_length=100)
-    neighborhood: str = Field(default="", max_length=100)
-    children_count: StrictInt = Field(ge=0, le=20)
-    english_level: EnglishLevel
+    city: str = Field(min_length=1)
+    neighborhood: _optional_text(120) = None
+    address: _optional_text(300) = None
     capacity: StrictInt = Field(ge=1, le=20)
-    allowed_meals: Annotated[
-        list[Meal],
-        Field(min_length=1),
-        AfterValidator(lambda meals: list(dict.fromkeys(meals))),
-    ]
     kashrut_level: Kashrut
+    # Stays before allowed_meals, whose rule depends on it.
     sleeping: StrictBool
-    about: str = Field(default="", max_length=1000)
+    allowed_meals: list[Meal]
+    about_family: _optional_text(2000) = None
+
+    @field_validator("city")
+    @classmethod
+    def _official_locality(cls, city: str) -> str:
+        if city not in LOCALITIES:
+            raise PydanticCustomError("unknown_locality", "City is not in the official list")
+        return city
+
+    @field_validator("allowed_meals")
+    @classmethod
+    def _meals_or_sleeping(cls, meals: list[Meal], info: ValidationInfo) -> list[Meal]:
+        if not meals and not info.data.get("sleeping"):
+            raise PydanticCustomError("no_meals", "Choose a meal or offer a sleeping place")
+        return list(dict.fromkeys(meals))
 
 
 _MESSAGES = {
@@ -42,12 +70,12 @@ _MESSAGES = {
     "string_too_long": "אפשר להזין עד {max_length} תווים",
     "string_pattern_mismatch": "יש להזין מספר טלפון תקין",
     "literal_error": "יש לבחור ערך מהרשימה",
-    "too_short": "יש לבחור לפחות סעודה אחת",
+    "unknown_locality": "יש לבחור עיר או יישוב מהרשימה",
+    "no_meals": "יש לבחור לפחות סעודה אחת, אלא אם יש מקום לינה",
     "extra_forbidden": "שדה לא מוכר",
 }
 # For these fields every invalid value has the same explanation.
 _FIELD_MESSAGES = {
-    "children_count": "יש להזין מספר שלם בין 0 ל-20",
     "capacity": "יש להזין מספר שלם בין 1 ל-20",
     "sleeping": "יש לבחור כן או לא",
 }
