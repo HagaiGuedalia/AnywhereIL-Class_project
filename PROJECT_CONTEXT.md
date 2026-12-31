@@ -36,6 +36,7 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 - An admin reviews saved applications at `#admin-hosts` (AB#240) through `GET /host-applications` and `POST /host-applications/{id}/approve` or `/reject` (AB#273). Approval uses the `approve_host` database function, and a decided application returns 409.
 - A host reads and updates their own profile at `#host-profile` (AB#222) through `GET` and `PUT /host-profile` (AB#276). The family always comes from the identity.
 - An admin searches and edits hosts at `#admin-hosts` (AB#236) through `GET /hosts?search=` and `PUT /hosts/{id}` (AB#278). Adding a host uses the opt-in `POST /admin/hosts`, which now has the same fields and messages as the application form plus an email. It needs real sign-in, so in the local preview the screen explains that adding is not available yet.
+- Host invitations (AB#223): `backend/host_invitations_router.py` creates a random link that is valid for 14 days and works for one family, lists used links, checks a link and saves the family as a pending application (AB#280). It needs migration 008, which has not been applied to shared Supabase. The screens are AB#281.
 - Host screens: fields and validation are shared in `frontend/host-form.js`. A screen registers itself in `window.AII_SCREENS[route]`. Screen tests: `docker run --rm -v ./frontend:/app -w /app node:24-alpine node --test`.
 
 ## Ownership
