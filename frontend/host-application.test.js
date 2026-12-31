@@ -145,8 +145,8 @@ test("values are escaped before they are shown", () => {
 });
 
 // Opens the real screen with a minimal page and submits it once.
-async function submitScreen(t, reply, typed = VALID) {
-  const element = () => ({ textContent: "", hidden: true, setAttribute() {}, removeAttribute() {}, focus() {} });
+async function submitScreen(t, reply, typed = VALID, invitation = null) {
+  const element = () => ({ textContent: "", hidden: true, setAttribute() {}, removeAttribute() {}, focus() {}, addEventListener() {} });
   const errors = {};
   const status = element();
   const button = element();
@@ -165,17 +165,22 @@ async function submitScreen(t, reply, typed = VALID) {
   const entries = Object.entries(typed).flatMap(([name, value]) =>
     [].concat(value ?? "").map((item) => [name, item === true ? "yes" : item === false ? "no" : String(item)]));
   const { FormData, fetch } = global;
-  t.after(() => { Object.assign(global, { FormData, fetch }); delete window.AII_AUTH; });
+  t.after(() => { Object.assign(global, { FormData, fetch }); delete window.AII_AUTH; delete window.location; });
+  window.location = { hash: invitation ? "#host-apply?invite=" + invitation.token : "#host-apply" };
   global.FormData = function () { return entries; };
   global.fetch = async (url, options) => {
     page.calls.push({ url, options });
+    if (url.endsWith("/check")) {
+      if (invitation.status instanceof Error) throw invitation.status;
+      return { ok: true, status: 200, json: async () => ({ status: invitation.status }) };
+    }
     if (reply instanceof Error) throw reply;
     return { ok: reply.status < 300, status: reply.status, json: async () => reply.body };
   };
   window.AII_AUTH = { headers: { "X-Dev-Role": "applicant", "X-Dev-User-Id": "dev_applicant" } };
-  window.AII_SCREENS["host-apply"](root);
+  await window.AII_SCREENS["host-apply"](root);
   page.formHtml = root.innerHTML;
-  await page.submit();
+  if (page.submit) await page.submit();
   page.html = root.innerHTML;
   return page;
 }
@@ -221,6 +226,49 @@ for (const [name, reply, message] of [
     assert.equal(page.button.disabled, false);
   });
 }
+
+test("a family registers from a valid invitation link and still waits for approval", async (t) => {
+  const page = await submitScreen(t, { status: 201, body: {} }, VALID, { token: "abc-_1", status: "valid" });
+  assert.match(page.formHtml, /הוזמנתם/);
+  assert.deepEqual(page.calls.map(({ url, options }) => [options.method, url, JSON.parse(options.body)]), [
+    ["POST", "http://localhost:8000/host-invitations/check", { token: "abc-_1" }],
+    ["POST", "http://localhost:8000/host-invitations/redeem", { token: "abc-_1", application: VALID }]
+  ]);
+  assert.match(page.html, /הבקשה התקבלה/);
+  assert.match(page.html, /עד לאישור אי אפשר לארח/);
+});
+
+for (const [status, message] of [["used", /כבר השתמשו בקישור/], ["expired", /פג תוקף/], ["unknown", /הקישור לא תקין/]]) {
+  test(`a link that is ${status} explains why, without a form`, async (t) => {
+    const page = await submitScreen(t, { status: 201, body: {} }, VALID, { token: "abc", status });
+    assert.match(page.html, message);
+    assert.match(page.html, /href="#host-apply"/);
+    assert.equal(page.submit, undefined);
+    assert.equal(page.calls.length, 1);
+  });
+}
+
+test("a link that could not be checked can be tried again", async (t) => {
+  const page = await submitScreen(t, null, VALID, { token: "abc", status: new TypeError("Failed to fetch") });
+  assert.match(page.html, /לא ניתן לבדוק את הקישור/);
+  assert.match(page.html, /<button/);
+});
+
+for (const [name, code] of [["used meanwhile", 410], ["unknown", 404]]) {
+  test(`a link refused while saving keeps the form: ${name}`, async (t) => {
+    const page = await submitScreen(t, { status: code, body: {} }, VALID, { token: "abc", status: "valid" });
+    assert.match(page.status.textContent, /הקישור כבר לא תקף/);
+    assert.equal(page.html, page.formHtml);
+  });
+}
+
+test("the page address can carry an invitation next to the route", () => {
+  const source = read("layout.js").match(/function getRouteFromHash\(\) \{[\s\S]*?\n  \}/)[0];
+  const routeOf = (hash) => new Function("window", source + "; return getRouteFromHash();")({ location: { hash } });
+  assert.equal(routeOf("#host-apply?invite=abc"), "host-apply");
+  assert.equal(routeOf("#/host-apply"), "host-apply");
+  assert.equal(routeOf(""), "home");
+});
 
 test("the application screen is connected to its route and is no longer a demo", () => {
   const screen = window.AII_SCREENS["host-apply"];
