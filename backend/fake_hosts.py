@@ -41,8 +41,9 @@ class _Query:
         self.sort = []
         self.window = None
 
-    def select(self, columns):
+    def select(self, columns, count=None, head=False):
         self.columns = columns.split(",")
+        self.count, self.head = count, head
         return self
 
     def update(self, changes):
@@ -73,6 +74,8 @@ class _Query:
             for row in rows:
                 row.update(self.changes)
             return SimpleNamespace(data=[dict(row) for row in rows])
+        if self.count:
+            return SimpleNamespace(data=[] if self.head else rows, count=len(rows))
         if self.sort:
             rows.sort(key=lambda row: [row[column] for column in self.sort])
         if self.window:
