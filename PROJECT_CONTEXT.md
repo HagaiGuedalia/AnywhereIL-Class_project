@@ -63,3 +63,4 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 - AB#286 (story 179, pending deployment) · Unify support tickets and document the ER model in database/005_support.sql.
 - AB#266 / AB#267 / AB#268 (stories #194, #195) · Added hosting request submission API (`POST/GET /requests` with `backend/auth.py` guards), AI bio helper (`POST /ai/draft-bio` with fallback), and guest request form with meals/sleeping and host preview card.
 - AB#299 (story 182, in review) · Restricted infrastructure diagnostics and AI drafting by role; host request discovery remains disabled outside isolated preview until matching and hiding rules are enforced. See the endpoint inventory in `backend/DEVELOPMENT.md`.
+- AB#300 (story 182, in review) · Adds isolated API regression tests for same-role data ownership and admin-only actions; real identity and production policy verification remain outstanding.

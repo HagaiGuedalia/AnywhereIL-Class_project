@@ -76,6 +76,8 @@ Use Depends(get_current_user) for any signed-in identity or require_role("guest"
 
 Run `docker compose run --rm --no-deps backend python -m unittest discover -v`. See test_server.py for role guards on a test-only router. Test every endpoint with missing headers, the wrong role and its allowed identity. The suite mocks Supabase and does not require credentials.
 
+`test_data_permissions.py` exercises same-role user isolation and denies non-admins on administration routes using isolated in-memory or mocked data. These tests do not verify real Supabase authentication, RLS or production matching policies.
+
 GET /health verifies server liveness only. GET /checks and GET /checks/count read the infrastructure demo; POST /checks writes it. All three require an administrator and reject preview headers. They remain unavailable with the current general identity resolver until verified identity is integrated. Logs contain UTC timestamp, method, route template and status. Do not include user data in HTTPException messages or log provider errors.
 
 ## Endpoint authorization inventory
