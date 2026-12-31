@@ -55,6 +55,10 @@
     return (await request("GET", "/host-applications")).applications;
   }
 
+  async function getMyApplicationStatus() {
+    return (await request("GET", "/host-applications/mine")).application_status;
+  }
+
   async function countApplications() {
     return (await request("GET", "/host-applications/pending-count")).count;
   }
@@ -107,6 +111,7 @@
     listInvitations: listInvitations,
     listApplications: listApplications,
     countApplications: countApplications,
+    getMyApplicationStatus: getMyApplicationStatus,
     decideApplication: decideApplication,
     getMyProfile: getMyProfile,
     saveMyProfile: saveMyProfile,

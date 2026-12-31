@@ -1,4 +1,4 @@
-"""Submit and review applications to become hosts (AB#271, AB#272, AB#273)."""
+"""Submit and review applications to become hosts (AB#271, AB#272, AB#273, AB#275)."""
 
 from typing import Callable
 from uuid import UUID
@@ -57,6 +57,21 @@ def create_host_applications_router(get_supabase_dep: Callable) -> APIRouter:
         except Exception:
             raise HTTPException(status_code=500, detail="Database read failed") from None
         return {"applications": [host_details(row) for row in rows]}
+
+    @router.get("/host-applications/mine")
+    def get_my_application_status(
+        user: CurrentUser = Depends(get_current_user),
+        supabase=Depends(get_supabase_dep),
+    ):
+        # A family has no role while it waits and becomes a host after approval.
+        if user.role not in (None, "host"):
+            raise HTTPException(status_code=403, detail="Permission denied")
+        try:
+            query = supabase.table("host_profiles").select("application_status")
+            rows = query.eq("user_id", str(user.id)).execute().data
+        except Exception:
+            raise HTTPException(status_code=500, detail="Database read failed") from None
+        return {"application_status": rows[0]["application_status"] if rows else None}
 
     @router.get("/host-applications/pending-count")
     def count_pending_applications(
