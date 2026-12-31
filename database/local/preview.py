@@ -18,7 +18,8 @@ def preview_db(user: CurrentUser = Depends(get_current_user)):
     with httpx.Client(base_url="http://preview", transport=transport, trust_env=False) as http:
         db = SyncPostgrestClient("http://preview", http_client=http)
         roles = db.table("user_roles").select("role").eq("user_id", str(user.id)).execute()
-        if roles.data != [{"role": user.role}]:
+        # An applicant has no role yet, so no row is expected.
+        if roles.data != ([{"role": user.role}] if user.role else []):
             raise HTTPException(403, "Preview role unavailable")
         yield db
 
