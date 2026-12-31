@@ -64,6 +64,7 @@
       } catch (_) {
         list.innerHTML = '<p>לא ניתן לטעון את הבקשות.</p><button type="button" class="btn btn-secondary" data-retry>ניסיון נוסף</button>';
       }
+      window.AII_NOTICE.refresh();
     }
 
     // A decision is final, so ask once more before sending it.
