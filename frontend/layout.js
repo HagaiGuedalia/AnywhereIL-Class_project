@@ -91,13 +91,12 @@
 
   function handleAuthChanged(event) {
     const auth = event.detail || {};
-    if (auth.source !== "supabase") return;
+    if (auth.source !== "supabase" || !navConfig) return;
 
     const roleBar = document.querySelector(".role-bar");
     if (roleBar) roleBar.hidden = Boolean(auth.isAuthenticated);
-    if (!auth.isAuthenticated || currentRole === "visitor") return;
 
-    currentRole = "visitor";
+    currentRole = auth.isAuthenticated && navConfig.roles[auth.role] ? auth.role : "visitor";
     const roleSelect = document.getElementById("role-switcher");
     if (roleSelect) roleSelect.value = currentRole;
     const roleBadge = document.getElementById("active-role-badge");
@@ -246,7 +245,7 @@
       quickCards +
       "</div>" +
       "</section>" +
-      '<section class="card" aria-label="בדיקת תשתית">' +
+      (currentRole === "admin" ? '<section class="card" aria-label="בדיקת תשתית">' +
       "<h3>בדיקת חיבור Backend + Supabase (שלב ג1)</h3>" +
       '<div class="form-row">' +
       '<input id="infra-name" placeholder="השם שלך" aria-label="השם שלך" />' +
@@ -257,7 +256,7 @@
       "</div>" +
       '<div role="status" id="countResult" class="field-hint"></div>' +
       '<pre class="status-output" id="infra-output">בודק חיבור ל-Backend...</pre>' +
-      "</section>"
+      "</section>" : "")
     );
   }
 
@@ -310,6 +309,11 @@
   }
 
   function wireInfraChecks() {
+    if (currentRole !== "admin" || !window.AII_AUTH || !window.AII_AUTH.isAuthenticated) return;
+    const identity = window.AII_AUTH;
+    function stillAuthorized() {
+      return currentRole === "admin" && window.AII_AUTH === identity;
+    }
     const out = document.getElementById("infra-output");
     const btnSend = document.getElementById("btn-send-check");
     const btnLoad = document.getElementById("btn-load-checks");
@@ -319,18 +323,19 @@
 
     if (btnCount && countResult) {
       btnCount.addEventListener("click", async function () {
+        if (!stillAuthorized()) return;
         btnCount.disabled = true;
         countResult.textContent = "סופר רשומות…";
         try {
-          const res = await fetch(API_BASE + "/checks/count", { cache: "no-store" });
+          const res = await window.AII_API.request("/checks/count", { cache: "no-store" });
           if (!res.ok) throw new Error("Count failed");
           const data = await res.json();
           if (!Number.isSafeInteger(data.count) || data.count < 0) {
             throw new Error("Invalid count");
           }
-          countResult.textContent = "מספר הרשומות הכולל: " + data.count;
+          if (stillAuthorized()) countResult.textContent = "מספר הרשומות הכולל: " + data.count;
         } catch (_) {
-          countResult.textContent = "לא ניתן לספור רשומות כרגע. נסו שוב.";
+          if (stillAuthorized()) countResult.textContent = "לא ניתן לספור רשומות כרגע. בדקו הרשאות ונסו שוב.";
         } finally {
           btnCount.disabled = false;
         }
@@ -339,30 +344,36 @@
 
     if (btnLoad) {
       btnLoad.addEventListener("click", async function () {
+        if (!stillAuthorized()) return;
         try {
-          const res = await fetch(API_BASE + "/checks");
-          out.textContent = JSON.stringify(await res.json(), null, 2);
+          const res = await window.AII_API.request("/checks");
+          if (!res.ok) throw new Error("Read failed");
+          const data = await res.json();
+          if (stillAuthorized()) out.textContent = JSON.stringify(data, null, 2);
         } catch (_) {
-          out.textContent = "לא מצליח לקרוא מ-Backend בפורט 8000";
+          if (stillAuthorized()) out.textContent = "לא ניתן לקרוא רשומות. בדקו הרשאות וחיבור לשרת.";
         }
       });
     }
 
     if (btnSend) {
       btnSend.addEventListener("click", async function () {
+        if (!stillAuthorized()) return;
         const nameEl = document.getElementById("infra-name");
         const noteEl = document.getElementById("infra-note");
         const member_name = (nameEl && nameEl.value.trim()) || "Guest";
         const note = (noteEl && noteEl.value.trim()) || "Stage C1 check";
         try {
-          const res = await fetch(API_BASE + "/checks", {
+          const res = await window.AII_API.request("/checks", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ member_name: member_name, note: note })
           });
-          out.textContent = JSON.stringify(await res.json(), null, 2);
+          if (!res.ok) throw new Error("Write failed");
+          const data = await res.json();
+          if (stillAuthorized()) out.textContent = JSON.stringify(data, null, 2);
         } catch (_) {
-          out.textContent = "לא מצליח לשלוח ל-Backend בפורט 8000";
+          if (stillAuthorized()) out.textContent = "לא ניתן לשמור רשומה. בדקו הרשאות וחיבור לשרת.";
         }
       });
     }
@@ -372,10 +383,10 @@
         return r.json();
       })
       .then(function (data) {
-        out.textContent = "Backend מחובר:\n" + JSON.stringify(data, null, 2);
+        if (stillAuthorized()) out.textContent = "Backend מחובר:\n" + JSON.stringify(data, null, 2);
       })
       .catch(function () {
-        out.textContent = "לא מצליח להתחבר ל-Backend בפורט 8000";
+        if (stillAuthorized()) out.textContent = "לא מצליח להתחבר ל-Backend בפורט 8000";
       });
   }
 
@@ -530,7 +541,11 @@
     const initialHash = isAuthCallback ? "home" : getRouteFromHash();
     currentRoute = initialHash === "main-content" ? "home" : initialHash;
     bindGlobalEvents();
-    setRole(getStoredRole());
+    if (window.AII_AUTH && window.AII_AUTH.source === "supabase") {
+      handleAuthChanged({ detail: window.AII_AUTH });
+    } else {
+      setRole(getStoredRole());
+    }
 
     window.AII_LAYOUT = {
       setRole: setRole,

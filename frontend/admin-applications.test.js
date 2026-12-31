@@ -9,6 +9,7 @@ global.window = {};
 require("./localities.js");
 require("./locality-picker.js");
 require("./host-form.js");
+require("./api.js");
 require("./host-data.js");
 require("./admin-hosts.js");
 const data = window.AII_HOST_DATA;

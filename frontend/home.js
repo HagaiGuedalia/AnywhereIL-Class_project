@@ -142,7 +142,7 @@
       quickCards +
       "</div>" +
       "</section>" +
-      '<section class="card" aria-label="בדיקת תשתית">' +
+      (currentRole === "admin" ? '<section class="card" aria-label="בדיקת תשתית">' +
       "<h3>בדיקת חיבור Backend + Supabase (שלב ג1)</h3>" +
       '<div class="form-row">' +
       '<input id="infra-name" placeholder="השם שלך" aria-label="השם שלך" />' +
@@ -153,7 +153,7 @@
       "</div>" +
       '<div role="status" id="countResult" class="field-hint"></div>' +
       '<pre class="status-output" id="infra-output">בודק חיבור ל-Backend...</pre>' +
-      "</section>"
+      "</section>" : "")
     );
   }
 

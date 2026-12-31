@@ -10,6 +10,7 @@ global.window = {};
 require("./localities.js");
 require("./locality-picker.js");
 require("./host-form.js");
+require("./api.js");
 require("./host-data.js");
 require("./host-apply.js");
 const form = window.AII_HOST_FORM;

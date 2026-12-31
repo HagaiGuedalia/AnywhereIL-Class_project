@@ -2,6 +2,9 @@
   "use strict";
 
   let client = null;
+  let authRevision = 0;
+  let accessToken = null;
+  const IDENTITY_URL = "/auth/me";
   const RETURN_ROUTE_KEY = "aii_auth_return_route";
   const CALLBACK_PARAM = "aii_auth_callback";
 
@@ -37,14 +40,14 @@
     if (status) status.textContent = message;
   }
 
-  function updateAuthState(session) {
+  function updateAuthState(session, role) {
     const user = session && session.user;
     const isAuthenticated = Boolean(user && user.id);
     const userLabel = document.getElementById("auth-user");
     const button = document.getElementById("auth-action");
 
     window.AII_AUTH = {
-      role: "visitor",
+      role: isAuthenticated ? (role || "visitor") : "visitor",
       userId: isAuthenticated ? user.id : null,
       email: isAuthenticated ? user.email || "" : "",
       isAuthenticated: isAuthenticated,
@@ -70,6 +73,29 @@
     );
   }
 
+  async function loadRole(session, revision) {
+    if (revision !== authRevision) return;
+    try {
+      if (!session.access_token) throw new Error("Missing access token");
+      const response = await fetch(IDENTITY_URL, {
+        headers: { Authorization: "Bearer " + session.access_token },
+        cache: "no-store",
+        redirect: "error"
+      });
+      if (!response.ok) throw new Error("Identity unavailable");
+      const identity = await response.json();
+      if (!identity || identity.id !== session.user.id ||
+          ![null, "guest", "host", "admin"].includes(identity.role)) {
+        throw new Error("Invalid identity");
+      }
+      if (revision !== authRevision) return;
+      updateAuthState(session, identity.role === null ? "applicant" : identity.role);
+    } catch (_) {
+      if (revision !== authRevision) return;
+      setStatus("לא ניתן לטעון את התפקיד. נסו לרענן את הדף.");
+    }
+  }
+
   function initialize() {
     const button = document.getElementById("auth-action");
     if (!button) return;
@@ -89,8 +115,16 @@
     try {
       client = window.supabase.createClient(config.url, config.anonKey);
       client.auth.onAuthStateChange(function (event, session) {
+        const revision = ++authRevision;
+        accessToken = session && session.user && session.user.id &&
+          typeof session.access_token === "string" && session.access_token
+          ? session.access_token : null;
         updateAuthState(session);
         finishCallback(event, session);
+        if (session && session.user && session.user.id) {
+          // Defer network work until the Supabase auth callback releases its lock.
+          setTimeout(function () { loadRole(session, revision); }, 0);
+        }
       });
     } catch (_) {
       setStatus("לא ניתן לאתחל התחברות כרגע. נסו לרענן את הדף.");
@@ -133,7 +167,12 @@
 
   window.AII_AUTH_UI = {
     initialize: initialize,
-    updateAuthState: updateAuthState
+    updateAuthState: updateAuthState,
+    getApiHeaders: function () {
+      return window.AII_AUTH && window.AII_AUTH.source === "supabase" &&
+        window.AII_AUTH.isAuthenticated && accessToken
+        ? { Authorization: "Bearer " + accessToken } : {};
+    }
   };
 
   document.addEventListener("DOMContentLoaded", initialize);

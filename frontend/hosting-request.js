@@ -1,8 +1,6 @@
 (function () {
   "use strict";
 
-  const API_BASE = "http://localhost:8000";
-
   // Aligned with public.meal ENUM in database/002_hosts.sql (AB#179)
   const MEAL_OPTIONS = [
     { code: "friday_dinner", label: "סעודת ליל שבת (שישי בערב)" },
@@ -17,14 +15,6 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
-  }
-
-  function getAuthHeaders() {
-    const base = { "Content-Type": "application/json" };
-    if (window.AII_AUTH && window.AII_AUTH.headers) {
-      return Object.assign(base, window.AII_AUTH.headers);
-    }
-    return base;
   }
 
   function renderHostingRequestPage() {
@@ -243,13 +233,18 @@
 
     if (aiBtn) {
       aiBtn.addEventListener("click", async function () {
+        if (!window.AII_AUTH || !window.AII_AUTH.isAuthenticated || window.AII_AUTH.role !== "guest") {
+          if (aiStatus) aiStatus.textContent = "כלי הניסוח זמין לאחר התחברות כאורח/ת.";
+          return;
+        }
+        const identity = window.AII_AUTH;
         const state = collectFormState();
         aiBtn.disabled = true;
         if (aiStatus) aiStatus.textContent = "מנסח הצעה בעזרת AI...";
         try {
-          const res = await fetch(API_BASE + "/ai/draft-bio", {
+          const res = await window.AII_API.request("/ai/draft-bio", {
             method: "POST",
-            headers: getAuthHeaders(),
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               guest_name: state.guest_name,
               guest_type: state.guest_type,
@@ -263,6 +258,7 @@
           });
           if (!res.ok) throw new Error("AI draft failed");
           const data = await res.json();
+          if (window.AII_AUTH !== identity) return;
           if (notesInput && data.draft) {
             notesInput.value = data.draft;
           }
@@ -273,7 +269,7 @@
                 : "הוצע ניסוח חכם (מצב fallback) — ניתן לערוך בחופשיות לפני שליחה.";
           }
         } catch (_) {
-          if (aiStatus) {
+          if (aiStatus && window.AII_AUTH === identity) {
             aiStatus.textContent = "שירות הניסוח אינו זמין כרגע — ניתן למלא ידנית.";
           }
         } finally {
@@ -299,9 +295,9 @@
         if (submitBtn) submitBtn.disabled = true;
 
         try {
-          const res = await fetch(API_BASE + "/requests", {
+          const res = await window.AII_API.request("/requests", {
             method: "POST",
-            headers: getAuthHeaders(),
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify(state.apiPayload)
           });
           const data = await res.json();
