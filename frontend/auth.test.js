@@ -8,6 +8,8 @@ const vm = require("node:vm");
 
 const authScript = fs.readFileSync(path.join(__dirname, "auth.js"), "utf8");
 const layoutScript = fs.readFileSync(path.join(__dirname, "layout.js"), "utf8");
+const hostDataScript = fs.readFileSync(path.join(__dirname, "host-data.js"), "utf8");
+const hostingRequestScript = fs.readFileSync(path.join(__dirname, "hosting-request.js"), "utf8");
 
 function createAuthPage(config, authMethods, options = {}) {
   const elements = {
@@ -65,6 +67,7 @@ function createAuthPage(config, authMethods, options = {}) {
     getElementById(id) {
       return elements[id] || null;
     },
+    querySelectorAll() { return []; },
     addEventListener(name, callback) {
       documentListeners[name] = callback;
     },
@@ -94,8 +97,11 @@ function createAuthPage(config, authMethods, options = {}) {
     status: elements["auth-status"],
     events,
     window,
+    document,
+    elements,
     storage,
     authStateListener,
+    runScript(script) { vm.runInNewContext(script, context); },
     async runTimers() {
       while (timers.length) {
         timers.shift()();
@@ -374,6 +380,96 @@ test("the latest session wins when responses arrive out of order", async () => {
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(page.window.AII_AUTH.userId, "second");
   assert.equal(page.window.AII_AUTH.role, "guest");
+});
+
+test("verified session reaches host API without exposing the token in auth events", async () => {
+  const calls = [];
+  const page = createAuthPage({ url: "url", anonKey: "key" }, {}, {
+    fetch: async (url, options) => {
+      calls.push({ url, options });
+      if (url === "/auth/me") return { ok: true, json: async () => ({ id: "user-1", role: "host" }) };
+      return { ok: true, json: async () => ({ name: "profile" }) };
+    }
+  });
+  page.runScript(hostDataScript);
+  page.authStateListener("SIGNED_IN", { access_token: "first-token", user: { id: "user-1" } });
+  await page.runTimers();
+  await page.window.AII_HOST_DATA.getMyProfile();
+  assert.equal(calls.at(-1).url, "/api/host-profile");
+  assert.equal(calls.at(-1).options.headers.Authorization, "Bearer first-token");
+  assert.equal(calls.at(-1).options.redirect, "error");
+  assert.equal(JSON.stringify(page.events).includes("first-token"), false);
+
+  page.authStateListener("TOKEN_REFRESHED", { access_token: "new-token", user: { id: "user-1" } });
+  await page.window.AII_HOST_DATA.getMyProfile();
+  assert.equal(calls.at(-1).options.headers.Authorization, "Bearer new-token");
+  page.authStateListener("SIGNED_OUT", null);
+  await page.window.AII_HOST_DATA.getMyProfile();
+  assert.equal(calls.at(-1).url, "/api/host-profile");
+  assert.equal(calls.at(-1).options.headers.Authorization, undefined);
+  assert.equal(Object.keys(page.window.AII_AUTH_UI.getApiHeaders()).length, 0);
+  page.window.AII_AUTH = { source: "dev-switcher", headers: { "X-Dev-Role": "host", "X-Dev-User-Id": "dev_host" } };
+  await page.window.AII_HOST_DATA.getMyProfile();
+  assert.equal(calls.at(-1).url, "http://localhost:8000/host-profile");
+  assert.equal(calls.at(-1).options.headers["X-Dev-User-Id"], "dev_host");
+  assert.equal(calls.at(-1).options.headers.Authorization, undefined);
+});
+
+test("missing token does not use preview headers for a Supabase session", async () => {
+  let call;
+  const page = createAuthPage({ url: "url", anonKey: "key" }, {}, {
+    fetch: async (url, options) => { call = { url, options }; return { ok: false, status: 401 }; }
+  });
+  page.runScript(hostDataScript);
+  page.authStateListener("SIGNED_IN", { user: { id: "user-1" } });
+  page.window.AII_AUTH.headers = { "X-Dev-Role": "admin", "X-Dev-User-Id": "dev_admin" };
+  await assert.rejects(page.window.AII_HOST_DATA.getMyProfile(), { status: 401 });
+  assert.equal(call.url, "/api/host-profile");
+  assert.deepEqual(Object.keys(call.options.headers), []);
+  await page.runTimers();
+  assert.match(page.status.textContent, /לא ניתן לטעון את התפקיד/);
+});
+
+test("hosting form sends the session token only to the same-origin protected endpoint", async () => {
+  const calls = [];
+  const page = createAuthPage({ url: "url", anonKey: "key" }, {}, {
+    fetch: async (url, options) => {
+      calls.push({ url, options });
+      if (url === "/auth/me") return { ok: true, json: async () => ({ id: "user-1", role: "guest" }) };
+      return { ok: false, status: 401, json: async () => ({}) };
+    }
+  });
+  const handlers = {};
+  Object.assign(page.elements, {
+    "hosting-request-form": { addEventListener(name, callback) { handlers[name] = callback; } },
+    "request-form-error": { textContent: "", hidden: true },
+    "selected-hosting-date": { value: "2027-01-02" },
+    "req-city": { value: "Jerusalem" },
+    "req-sleeping": { checked: true },
+    "btn-submit-request": { disabled: false },
+    "btn-ai-draft-bio": { addEventListener(name, callback) { handlers.ai = callback; } }
+  });
+  page.window.AII_LOCALITIES = { find: (city) => city, mount() {} };
+  page.runScript(hostingRequestScript);
+  page.window.AII_HOSTING_REQUEST.mountHostingRequestPage();
+  page.authStateListener("SIGNED_IN", { access_token: "guest-token", user: { id: "user-1" } });
+  await page.runTimers();
+  await handlers.submit({ preventDefault() {} });
+  assert.equal(calls.at(-1).url, "/api/requests");
+  assert.equal(calls.at(-1).options.headers.Authorization, "Bearer guest-token");
+  assert.equal(calls.at(-1).options.redirect, "error");
+  await handlers.ai();
+  assert.equal(calls.at(-1).url, "http://localhost:8000/ai/draft-bio");
+  assert.equal(calls.at(-1).options.headers.Authorization, undefined);
+  page.authStateListener("SIGNED_OUT", null);
+  await handlers.submit({ preventDefault() {} });
+  assert.equal(calls.at(-1).url, "/api/requests");
+  assert.equal(calls.at(-1).options.headers.Authorization, undefined);
+  page.window.AII_AUTH = { source: "dev-switcher", headers: { "X-Dev-Role": "guest", "X-Dev-User-Id": "dev_guest" } };
+  await handlers.submit({ preventDefault() {} });
+  assert.equal(calls.at(-1).url, "http://localhost:8000/requests");
+  assert.equal(calls.at(-1).options.headers["X-Dev-User-Id"], "dev_guest");
+  assert.equal(calls.at(-1).options.headers.Authorization, undefined);
 });
 
 test("layout renders role changes and preserves a session received before layout initialization", async () => {

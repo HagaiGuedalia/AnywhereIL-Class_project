@@ -133,18 +133,6 @@ test("OAuth return is retained while role loads and is checked before rendering"
       identity: identity(role)
     });
 
-    test("an invalid or forbidden role default falls back to home", async () => {
-      for (const fallback of ["admin-hosts", "https://evil.example/", "constructor"]) {
-        const config = structuredClone(navigation);
-        config.roles.guest.defaultRoute = fallback;
-        const app = await page("#host-profile", { identity: identity("guest"), navigation: config });
-        app.auth("INITIAL_SESSION", session);
-        await app.resolveRole();
-        assert.equal(app.window.location.href, "https://app.example/index.html#home");
-        app.hashchange("#home");
-        assert.equal(app.window.location.hash, "#home");
-      }
-    });
     assert.equal(app.window.location.hash, "#access_token=secret");
     app.auth("SIGNED_IN", session);
     app.hashchange(app.window.location.hash);
@@ -152,4 +140,41 @@ test("OAuth return is retained while role loads and is checked before rendering"
     await app.resolveRole();
     assert.equal(app.window.location.hash, expected);
   }
+});
+
+test("an invalid or forbidden role default falls back to home", async () => {
+  for (const fallback of ["admin-hosts", "https://evil.example/", "constructor"]) {
+    const config = structuredClone(navigation);
+    config.roles.guest.defaultRoute = fallback;
+    const app = await page("#host-profile", { identity: identity("guest"), navigation: config });
+    app.auth("INITIAL_SESSION", session);
+    await app.resolveRole();
+    assert.equal(app.window.location.href, "https://app.example/index.html#home");
+    app.hashchange("#home");
+    assert.equal(app.window.location.hash, "#home");
+  }
+});
+
+test("authorized screen sees the current token after role loading and not after sign-out", async () => {
+  const app = await page("#host-profile", { identity: identity("host") });
+  const tokens = [];
+  app.window.AII_SCREENS = {
+    "host-profile"() { tokens.push(app.window.AII_AUTH_UI.getApiHeaders().Authorization); }
+  };
+  app.auth("INITIAL_SESSION", session);
+  assert.equal(app.window.AII_AUTH.roleStatus, "pending");
+  assert.deepEqual(tokens, []);
+  await app.resolveRole();
+  assert.equal(app.window.AII_AUTH.roleStatus, "ready");
+  assert.deepEqual(tokens, ["Bearer token"]);
+  app.auth("TOKEN_REFRESHED", { access_token: "refreshed", user: { id: "user-1" } });
+  assert.equal(app.window.AII_AUTH.roleStatus, "pending");
+  assert.equal(tokens.length, 1);
+  await app.resolveRole();
+  assert.equal(app.window.AII_AUTH.roleStatus, "ready");
+  assert.deepEqual(tokens, ["Bearer token", "Bearer refreshed"]);
+  app.auth("SIGNED_OUT", null);
+  assert.equal(app.window.location.hash, "#home");
+  assert.equal(app.window.AII_AUTH.roleStatus, "ready");
+  assert.equal(app.window.AII_AUTH_UI.getApiHeaders().Authorization, undefined);
 });
