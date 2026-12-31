@@ -9,6 +9,11 @@
     rejected: { ask: "לדחות את ", confirm: "כן, לדחות", done: " נדחתה." }
   };
 
+  // Only a new host needs an address for the invitation.
+  const EMAIL_FIELD =
+    '<div class="host-field"><label for="host-email">אימייל לשליחת ההזמנה</label>' +
+    '<input id="host-email" type="email" dir="ltr" autocomplete="off" aria-required="true" /></div>';
+
   function renderDetails(host) {
     const meals = host.allowed_meals.map((meal) => form.optionLabel("allowed_meals", meal)).join(", ");
     const rows = [
@@ -44,6 +49,7 @@
       .join("");
   }
 
+  // Returns a function that refreshes the list.
   function mountApplications(section, onDecision) {
     section.innerHTML =
       '<h2 tabindex="-1">בקשות שמחכות לבדיקה</h2><p role="status" class="form-status"></p><div class="host-list"></div>';
@@ -94,7 +100,8 @@
         heading.focus();
       }
     });
-    return load();
+    load();
+    return load;
   }
 
   function renderHosts(hosts) {
@@ -113,9 +120,9 @@
   }
 
   // Returns a function that refreshes the list.
-  function mountHostManager(section) {
+  function mountHostManager(section, onAdded) {
     section.innerHTML =
-      '<h2 tabindex="-1">מארחים</h2>' + form.DEMO_NOTICE + '<p role="status" class="form-status"></p><div id="host-browser">' +
+      '<h2 tabindex="-1">מארחים</h2><p role="status" class="form-status"></p><div id="host-browser">' +
       '<form role="search" class="form-row"><label for="host-search">חיפוש לפי שם, עיר או טלפון</label>' +
       '<input id="host-search" type="search" /><button type="submit" class="btn btn-navy">חיפוש</button>' +
       '<button type="button" class="btn btn-secondary" data-add>הוספת מארח</button></form>' +
@@ -151,15 +158,21 @@
       editor.hidden = false;
       editor.innerHTML =
         '<h3 tabindex="-1">' + (host ? "עריכת " + escapeHtml(host.full_name) : "הוספת מארח") + "</h3><form novalidate>" +
-        form.renderFields(host) +
+        (host ? "" : EMAIL_FIELD) + form.renderFields(host) +
         '<div class="cta-row"><button type="submit" class="btn btn-primary">שמירה</button>' +
         '<button type="button" class="btn btn-secondary" data-cancel>ביטול</button></div>' +
         '<p role="status" class="form-status"></p></form>';
       editor.querySelector("[data-cancel]").addEventListener("click", () => closeEditor(""));
       form.bindForm(editor.querySelector("form"), async function (values) {
-        const saved = await window.AII_HOST_DATA.saveHost(host ? host.id : null, values);
-        await load();
-        closeEditor("הפרטים של " + saved.full_name + " נשמרו.");
+        if (host) {
+          await window.AII_HOST_DATA.saveHost(host.id, values);
+          await load();
+          closeEditor("הפרטים של " + values.full_name + " נשמרו.");
+        } else {
+          await window.AII_HOST_DATA.addHost(editor.querySelector("#host-email").value.trim(), values);
+          onAdded();
+          closeEditor("ההזמנה של " + values.full_name + " נשלחה. אפשר לאשר את המשפחה ברשימת הבקשות.");
+        }
       });
       editor.querySelector("h3").focus();
     }
@@ -183,8 +196,8 @@
     root.innerHTML =
       "<h1>אישור וניהול מארחים</h1>" + '<section class="card" id="host-applications"></section>' +
       '<section class="card" id="host-manager"></section>';
-    const refreshHosts = mountHostManager(root.querySelector("#host-manager"));
-    mountApplications(root.querySelector("#host-applications"), refreshHosts);
+    const refreshHosts = mountHostManager(root.querySelector("#host-manager"), () => refreshApplications());
+    const refreshApplications = mountApplications(root.querySelector("#host-applications"), refreshHosts);
   }
 
   window.AII_ADMIN_HOSTS = { renderApplications: renderApplications, renderHosts: renderHosts };

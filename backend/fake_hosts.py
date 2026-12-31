@@ -38,7 +38,7 @@ class _Query:
         self.database = database
         self.changes = None
         self.filters = []
-        self.sort = None
+        self.sort = []
         self.window = None
 
     def select(self, columns):
@@ -58,7 +58,7 @@ class _Query:
         return self
 
     def order(self, column):
-        self.sort = column
+        self.sort.append(column)
         return self
 
     def range(self, first, last):
@@ -74,7 +74,7 @@ class _Query:
                 row.update(self.changes)
             return SimpleNamespace(data=[dict(row) for row in rows])
         if self.sort:
-            rows.sort(key=lambda row: row[self.sort])
+            rows.sort(key=lambda row: [row[column] for column in self.sort])
         if self.window:
             rows = rows[self.window]
         return SimpleNamespace(data=[{name: row[name] for name in self.columns} for row in rows])

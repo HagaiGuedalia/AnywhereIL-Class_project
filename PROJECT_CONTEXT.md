@@ -35,7 +35,8 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 - The application form at `#host-apply` (AB#221) saves through that endpoint. In the role switcher choose "נרשם/ת ללא תפקיד" to submit. Without a database it shows that saving is unavailable.
 - An admin reviews saved applications at `#admin-hosts` (AB#240) through `GET /host-applications` and `POST /host-applications/{id}/approve` or `/reject` (AB#273). Approval uses the `approve_host` database function, and a decided application returns 409.
 - A host reads and updates their own profile at `#host-profile` (AB#222) through `GET` and `PUT /host-profile` (AB#276). The family always comes from the identity.
-- Host management at `#admin-hosts` (AB#236) still uses demo data in memory. Fields and validation are shared in `frontend/host-form.js`. A screen registers itself in `window.AII_SCREENS[route]`. Screen tests: `docker run --rm -v ./frontend:/app -w /app node:24-alpine node --test`.
+- An admin searches and edits hosts at `#admin-hosts` (AB#236) through `GET /hosts?search=` and `PUT /hosts/{id}` (AB#278). Adding a host uses the opt-in `POST /admin/hosts`, which now has the same fields and messages as the application form plus an email. It needs real sign-in, so in the local preview the screen explains that adding is not available yet.
+- Host screens: fields and validation are shared in `frontend/host-form.js`. A screen registers itself in `window.AII_SCREENS[route]`. Screen tests: `docker run --rm -v ./frontend:/app -w /app node:24-alpine node --test`.
 
 ## Ownership
 
