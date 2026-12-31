@@ -18,14 +18,9 @@ const DETAILS = {
 };
 const ids = async (query) => (await data.searchHosts(query)).map((host) => host.id);
 
-test("the host list has active and suspended hosts, without undecided or rejected families", async () => {
-  const pending = await data.submitApplication(DETAILS);
-  const rejected = await data.submitApplication(DETAILS);
-  await data.decideApplication(rejected.id, "rejected");
+test("the demo host list has active and suspended hosts", async () => {
   const statuses = new Set((await data.searchHosts("")).map((host) => host.application_status));
   assert.deepEqual([...statuses].sort(), ["approved", "suspended"]);
-  const listed = await ids("");
-  assert.ok(!listed.includes(pending.id) && !listed.includes(rejected.id));
 });
 
 test("the demo hosts have exactly the fields of the form and pass its validation", async () => {
@@ -33,12 +28,6 @@ test("the demo hosts have exactly the fields of the form and pass its validation
     assert.deepEqual(Object.keys(details).sort(), Object.keys(DETAILS).sort(), id);
     assert.deepEqual(window.AII_HOST_FORM.validate(details), {}, id);
   }
-});
-
-test("an approved family appears in the host list", async () => {
-  const { id } = await data.submitApplication(DETAILS);
-  await data.decideApplication(id, "approved");
-  assert.ok((await ids("")).includes(id));
 });
 
 test("hosts are found by part of the name, city or phone", async () => {
@@ -61,9 +50,7 @@ test("editing changes the details and keeps the status", async () => {
   assert.equal((await data.searchHosts("")).find((host) => host.id === suspended.id).capacity, 9);
 });
 
-test("a family that is not a host cannot be edited here", async () => {
-  const { id } = await data.submitApplication(DETAILS);
-  await assert.rejects(() => data.saveHost(id, DETAILS));
+test("an unknown host cannot be edited", async () => {
   await assert.rejects(() => data.saveHost("missing", DETAILS));
 });
 

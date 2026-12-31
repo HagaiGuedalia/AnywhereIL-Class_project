@@ -33,7 +33,8 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 - AB#287 adds validated infrastructure endpoints, safe request logs and [isolated local identity dependencies](backend/DEVELOPMENT.md). Preview identities cannot access Supabase. Google sign-in remains planned.
 - Host applications (AB#221): validation rules and Hebrew field messages in `backend/host_applications.py`. Fields follow `database/002_hosts.sql`, and optional fields left empty are saved as null. `POST /host-applications` (`backend/host_applications_router.py`, AB#271) saves an application as pending for a signed-in user without a role. A second application returns 409, and invalid fields return 422 with a message for each field.
 - The application form at `#host-apply` (AB#221) saves through that endpoint. In the role switcher choose "נרשם/ת ללא תפקיד" to submit. Without a database it shows that saving is unavailable.
-- Host screens (demo data in memory, no API yet, so saved applications do not appear there): application review and host management at `#admin-hosts` (AB#240, AB#236) and the host profile at `#host-profile` (AB#222). Fields and validation are shared in `frontend/host-form.js`. A screen registers itself in `window.AII_SCREENS[route]`. Screen tests: `docker run --rm -v ./frontend:/app -w /app node:24-alpine node --test`.
+- An admin reviews saved applications at `#admin-hosts` (AB#240) through `GET /host-applications` and `POST /host-applications/{id}/approve` or `/reject` (AB#273). Approval uses the `approve_host` database function, and a decided application returns 409.
+- Host screens (demo data in memory, no API yet): host management at `#admin-hosts` (AB#236) and the host profile at `#host-profile` (AB#222). Fields and validation are shared in `frontend/host-form.js`. A screen registers itself in `window.AII_SCREENS[route]`. Screen tests: `docker run --rm -v ./frontend:/app -w /app node:24-alpine node --test`.
 
 ## Ownership
 

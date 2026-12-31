@@ -130,21 +130,21 @@ def create_host_admin_router(get_supabase: Callable) -> APIRouter:
 
     @router.post("/{host_id}/approve")
     def approve(host_id: UUID, admin: UUID = Depends(administrator), db=Depends(get_supabase)):
-        return _transition(db, "approve_host", admin, host_id)
+        return host_transition(db, "approve_host", admin, host_id)
 
     @router.post("/{host_id}/suspend")
     def suspend(host_id: UUID, item: Suspension, admin: UUID = Depends(administrator),
                 db=Depends(get_supabase)):
-        return _transition(db, "suspend_host", admin, host_id, item.reopen_future)
+        return host_transition(db, "suspend_host", admin, host_id, item.reopen_future)
 
     @router.post("/{host_id}/restore")
     def restore(host_id: UUID, admin: UUID = Depends(administrator), db=Depends(get_supabase)):
-        return _transition(db, "restore_host", admin, host_id)
+        return host_transition(db, "restore_host", admin, host_id)
 
     return router
 
 
-def _transition(db, name: str, admin: UUID, host: UUID, reopen: bool | None = None):
+def host_transition(db, name: str, admin: UUID, host: UUID, reopen: bool | None = None):
     params = {"p_admin": str(admin), "p_host": str(host)}
     if reopen is not None:
         params["p_reopen_future"] = reopen

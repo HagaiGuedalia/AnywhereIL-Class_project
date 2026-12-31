@@ -3,7 +3,6 @@
   "use strict";
 
   const form = window.AII_HOST_FORM;
-  const API_BASE = "http://localhost:8000";
   const REFUSALS = {
     401: "כדי להגיש בקשה לארח צריך להתחבר.",
     403: "רק מי שעדיין אין לו תפקיד באתר יכול להגיש בקשה לארח.",
@@ -13,16 +12,12 @@
   };
 
   async function submitApplication(values) {
-    const response = await fetch(API_BASE + "/host-applications", {
-      method: "POST",
-      headers: Object.assign({ "Content-Type": "application/json" }, window.AII_AUTH && window.AII_AUTH.headers),
-      body: JSON.stringify(values)
-    });
-    if (response.ok) return;
-    const error = new Error("Application was not saved");
-    error.userMessage = REFUSALS[response.status];
-    if (response.status === 422) error.fieldErrors = (await response.json()).errors;
-    throw error;
+    try {
+      await window.AII_HOST_DATA.submitApplication(values);
+    } catch (error) {
+      error.userMessage = REFUSALS[error.status];
+      throw error;
+    }
   }
 
   function mountHostApply(root) {

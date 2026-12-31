@@ -115,7 +115,7 @@
   // Returns a function that refreshes the list.
   function mountHostManager(section) {
     section.innerHTML =
-      '<h2 tabindex="-1">מארחים</h2><p role="status" class="form-status"></p><div id="host-browser">' +
+      '<h2 tabindex="-1">מארחים</h2>' + form.DEMO_NOTICE + '<p role="status" class="form-status"></p><div id="host-browser">' +
       '<form role="search" class="form-row"><label for="host-search">חיפוש לפי שם, עיר או טלפון</label>' +
       '<input id="host-search" type="search" /><button type="submit" class="btn btn-navy">חיפוש</button>' +
       '<button type="button" class="btn btn-secondary" data-add>הוספת מארח</button></form>' +
@@ -181,7 +181,7 @@
 
   function mountAdminHosts(root) {
     root.innerHTML =
-      "<h1>אישור וניהול מארחים</h1>" + form.DEMO_NOTICE + '<section class="card" id="host-applications"></section>' +
+      "<h1>אישור וניהול מארחים</h1>" + '<section class="card" id="host-applications"></section>' +
       '<section class="card" id="host-manager"></section>';
     const refreshHosts = mountHostManager(root.querySelector("#host-manager"));
     mountApplications(root.querySelector("#host-applications"), refreshHosts);
