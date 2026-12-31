@@ -15,6 +15,21 @@
   let currentRole = "visitor";
   let currentRoute = "home";
 
+  function getRoute(route) {
+    return Object.prototype.hasOwnProperty.call(navConfig.routes, route)
+      ? navConfig.routes[route]
+      : null;
+  }
+
+  function allowsRole(route, role) {
+    const definition = getRoute(route);
+    return Boolean(definition && Array.isArray(definition.roles) && definition.roles.includes(role));
+  }
+
+  function hasRole(role) {
+    return Object.prototype.hasOwnProperty.call(navConfig.roles, role);
+  }
+
   function escapeHtml(str) {
     return String(str)
       .replace(/&/g, "&amp;")
@@ -39,12 +54,12 @@
   }
 
   function getStoredRole() {
-    if (window.AII_AUTH && window.AII_AUTH.role && navConfig.roles[window.AII_AUTH.role]) {
+    if (window.AII_AUTH && window.AII_AUTH.role && hasRole(window.AII_AUTH.role)) {
       return window.AII_AUTH.role;
     }
     try {
       const saved = sessionStorage.getItem(ROLE_STORAGE_KEY);
-      if (saved && navConfig.roles[saved]) return saved;
+      if (saved && hasRole(saved)) return saved;
     } catch (_) {
       // Ignore storage restrictions
     }
@@ -52,11 +67,10 @@
   }
 
   function setRole(role) {
-    if (!navConfig || !navConfig.roles[role]) return;
+    if (!navConfig || !hasRole(role)) return;
     if (
       window.AII_AUTH &&
-      window.AII_AUTH.source === "supabase" &&
-      window.AII_AUTH.isAuthenticated
+      window.AII_AUTH.source === "supabase"
     ) {
       return;
     }
@@ -81,12 +95,7 @@
     }
     renderNavMenus();
 
-    const routeDef = navConfig.routes[currentRoute];
-    if (!routeDef || !routeDef.roles.includes(currentRole)) {
-      navigateTo(navConfig.roles[currentRole].defaultRoute || "home", true);
-    } else {
-      renderCurrentView(false);
-    }
+    renderCurrentView(false);
   }
 
   function handleAuthChanged(event) {
@@ -94,9 +103,9 @@
     if (auth.source !== "supabase" || !navConfig) return;
 
     const roleBar = document.querySelector(".role-bar");
-    if (roleBar) roleBar.hidden = Boolean(auth.isAuthenticated);
+    if (roleBar) roleBar.hidden = true;
 
-    currentRole = auth.isAuthenticated && navConfig.roles[auth.role] ? auth.role : "visitor";
+    currentRole = auth.isAuthenticated && hasRole(auth.role) ? auth.role : "visitor";
     const roleSelect = document.getElementById("role-switcher");
     if (roleSelect) roleSelect.value = currentRole;
     const roleBadge = document.getElementById("active-role-badge");
@@ -293,21 +302,6 @@
     );
   }
 
-  function renderUnauthorizedView(routeDef) {
-    return (
-      '<article class="card">' +
-      '<span class="story-pill">הגבלת תפקיד (#174 / #214)</span>' +
-      "<h1>אין הרשאה למסך זה בתפקיד הנוכחי</h1>" +
-      "<p>המסך <strong>" +
-      escapeHtml(routeDef.title) +
-      "</strong> אינו זמין לתפקיד <strong>" +
-      escapeHtml(navConfig.roles[currentRole].label) +
-      "</strong>. ניתן להחליף תפקיד בסרגל הפיתוח העליון או לחזור לדף הבית.</p>" +
-      '<a class="btn btn-navy" href="#home">חזרה לדף הבית</a>' +
-      "</article>"
-    );
-  }
-
   function wireInfraChecks() {
     const out = document.getElementById("infra-output");
     const btnSend = document.getElementById("btn-send-check");
@@ -382,9 +376,19 @@
     const main = document.getElementById("main-content");
     if (!main || !navConfig) return;
 
-    const routeDef = navConfig.routes[currentRoute];
-    if (!routeDef) {
-      currentRoute = "home";
+    if (window.AII_AUTH && window.AII_AUTH.source === "supabase" &&
+        window.AII_AUTH.roleStatus === "pending") {
+      main.innerHTML = '<article class="card" role="status">בודק הרשאות…</article>';
+      return;
+    }
+
+    if (!allowsRole(currentRoute, currentRole)) {
+      const preferred = navConfig.roles[currentRole].defaultRoute;
+      currentRoute = allowsRole(preferred, currentRole) ? preferred : "home";
+      const isAuthCallback = new URL(window.location.href).searchParams.get("aii_auth_callback") === "1";
+      if (!isAuthCallback && window.location.hash !== "#" + currentRoute) {
+        window.history.replaceState(null, "", "#" + currentRoute);
+      }
     }
 
     const activeDef = navConfig.routes[currentRoute];
@@ -422,8 +426,6 @@
     ) {
       main.innerHTML = window.AII_DATE_PICKER.renderRequestDateSection();
       window.AII_DATE_PICKER.mountDatePicker();
-    } else if (!activeDef.roles.includes(currentRole)) {
-      main.innerHTML = renderUnauthorizedView(activeDef);
     } else if (window.AII_SCREENS && window.AII_SCREENS[currentRoute]) {
       main.innerHTML = renderBreadcrumb(activeDef) + '<div id="screen-root"></div>';
       window.AII_SCREENS[currentRoute](document.getElementById("screen-root"));
@@ -440,7 +442,7 @@
   }
 
   function navigateTo(route, replaceHash) {
-    currentRoute = navConfig && navConfig.routes[route] ? route : "home";
+    currentRoute = navConfig && getRoute(route) ? route : "home";
     const targetHash = "#" + currentRoute;
     if (window.location.hash !== targetHash) {
       if (replaceHash && window.history && window.history.replaceState) {

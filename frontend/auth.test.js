@@ -414,5 +414,5 @@ test("layout renders role changes and preserves a session received before layout
   document.dispatchEvent({ type: "aii:auth-changed", detail: { source: "supabase", isAuthenticated: false } });
   assert.match(elements["desktop-nav"].innerHTML, /Home/);
   assert.equal(elements["active-role-badge"].textContent, "Visitor");
-  assert.equal(roleBar.hidden, false);
+  assert.equal(roleBar.hidden, true);
 });
