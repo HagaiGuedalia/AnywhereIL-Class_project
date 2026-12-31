@@ -24,7 +24,7 @@ test("the demo host list has active and suspended hosts", async () => {
 });
 
 test("the demo hosts have exactly the fields of the form and pass its validation", async () => {
-  for (const { id, user_id, application_status, ...details } of await data.searchHosts("הדגמה")) {
+  for (const { id, application_status, ...details } of await data.searchHosts("הדגמה")) {
     assert.deepEqual(Object.keys(details).sort(), Object.keys(DETAILS).sort(), id);
     assert.deepEqual(window.AII_HOST_FORM.validate(details), {}, id);
   }

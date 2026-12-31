@@ -1,12 +1,12 @@
-// Data for the host screens. Applications use the API (AB#271, AB#273).
-// Hosts and profiles are demo data in memory, until AB#276 and AB#278 replace them.
+// Data for the host screens. Applications and the host profile use the API (AB#271, AB#273, AB#276).
+// The admin's host list is demo data in memory, until AB#278 replaces it.
 (function () {
   "use strict";
 
   const API_BASE = "http://localhost:8000";
   const hosts = [
     {
-      id: "demo-3", user_id: "dev_host", application_status: "approved", full_name: "משפחת הדגמה ג", phone: "0500000003",
+      id: "demo-3", application_status: "approved", full_name: "משפחת הדגמה ג", phone: "0500000003",
       city: "ירושלים", neighborhood: "קטמון", address: "רחוב הדוגמה 3", capacity: 4,
       allowed_meals: ["friday_dinner", "saturday_lunch", "seuda_shlishit"], kashrut_level: "kosher", sleeping: true,
       about_family: "אוהבים שולחן שבת מלא באורחים."
@@ -31,7 +31,10 @@
     if (response.ok) return response.json();
     const error = new Error("Request refused");
     error.status = response.status;
-    if (response.status === 422) error.fieldErrors = (await response.json()).errors;
+    if (response.status === 422) {
+      error.fieldErrors = (await response.json()).errors;
+      error.userMessage = "יש לתקן את השדות המסומנים.";
+    }
     throw error;
   }
 
@@ -49,19 +52,18 @@
     return request("POST", "/host-applications/" + encodeURIComponent(id) + "/" + action);
   }
 
-  function findByUser(userId) {
-    return (userId && hosts.find((host) => host.user_id === userId)) || null;
+  // Without an approved profile there is nothing to edit yet.
+  async function getMyProfile() {
+    try {
+      return await request("GET", "/host-profile");
+    } catch (error) {
+      if (error.status === 404) return null;
+      throw error;
+    }
   }
 
-  async function getMyProfile(userId) {
-    return structuredClone(findByUser(userId));
-  }
-
-  async function saveMyProfile(userId, values) {
-    const host = findByUser(userId);
-    if (!host) throw new Error("No host profile");
-    Object.assign(host, formDetails(values));
-    return structuredClone(host);
+  function saveMyProfile(values) {
+    return request("PUT", "/host-profile", formDetails(values));
   }
 
   function isHost(host) {

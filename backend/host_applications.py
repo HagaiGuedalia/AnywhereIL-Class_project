@@ -3,6 +3,7 @@
 import re
 from typing import Annotated, Literal
 
+from fastapi.responses import JSONResponse
 from pydantic import (
     AfterValidator,
     BaseModel,
@@ -101,3 +102,7 @@ def field_errors(error: ValidationError) -> dict[str, str]:
             message = _MESSAGES.get(item["type"], "ערך לא תקין").format(**item.get("ctx", {}))
         messages.setdefault(field, message)
     return messages
+
+
+def field_error_response(error: ValidationError) -> JSONResponse:
+    return JSONResponse({"detail": "Invalid request", "errors": field_errors(error)}, status_code=422)
