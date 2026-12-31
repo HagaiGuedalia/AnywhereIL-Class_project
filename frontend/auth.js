@@ -40,7 +40,7 @@
     if (status) status.textContent = message;
   }
 
-  function updateAuthState(session, role) {
+  function updateAuthState(session, role, roleStatus) {
     const user = session && session.user;
     const isAuthenticated = Boolean(user && user.id);
     const userLabel = document.getElementById("auth-user");
@@ -51,6 +51,7 @@
       userId: isAuthenticated ? user.id : null,
       email: isAuthenticated ? user.email || "" : "",
       isAuthenticated: isAuthenticated,
+      roleStatus: roleStatus || "ready",
       source: "supabase",
       headers: {}
     };
@@ -65,7 +66,7 @@
         "aria-label",
         isAuthenticated ? "יציאה מהחשבון" : "התחברות עם Google"
       );
-      button.disabled = false;
+      button.disabled = roleStatus === "pending";
     }
     setStatus("");
     document.dispatchEvent(
@@ -92,6 +93,7 @@
       updateAuthState(session, identity.role === null ? "applicant" : identity.role);
     } catch (_) {
       if (revision !== authRevision) return;
+      updateAuthState(session, null, "unavailable");
       setStatus("לא ניתן לטעון את התפקיד. נסו לרענן את הדף.");
     }
   }
@@ -108,10 +110,13 @@
       return;
     }
     if (!window.supabase || typeof window.supabase.createClient !== "function") {
+      updateAuthState(null, null, "unavailable");
+      button.disabled = true;
       setStatus("ספריית ההתחברות לא נטענה. בדקו את החיבור לרשת ונסו לרענן.");
       return;
     }
 
+    updateAuthState(null, null, "pending");
     try {
       client = window.supabase.createClient(config.url, config.anonKey);
       client.auth.onAuthStateChange(function (event, session) {
@@ -119,7 +124,7 @@
         accessToken = session && session.user && session.user.id &&
           typeof session.access_token === "string" && session.access_token
           ? session.access_token : null;
-        updateAuthState(session);
+        updateAuthState(session, null, session && session.user && session.user.id ? "pending" : "ready");
         finishCallback(event, session);
         if (session && session.user && session.user.id) {
           // Defer network work until the Supabase auth callback releases its lock.
@@ -127,11 +132,12 @@
         }
       });
     } catch (_) {
+      updateAuthState(null, null, "unavailable");
+      button.disabled = true;
       setStatus("לא ניתן לאתחל התחברות כרגע. נסו לרענן את הדף.");
       return;
     }
 
-    button.disabled = false;
     button.addEventListener("click", async function () {
       button.disabled = true;
       setStatus("");
