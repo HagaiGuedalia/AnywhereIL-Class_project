@@ -9,6 +9,7 @@ from supabase import Client, create_client
 from api_logging import configure_logging, invalid_input, log_request
 from auth import CurrentUser, dev_requested, get_current_user
 from host_admin import create_host_admin_router
+from host_applications_router import create_host_applications_router
 from requests_router import create_requests_router
 
 load_dotenv()
@@ -110,3 +111,4 @@ def count_checks():
 app.include_router(checks)
 app.include_router(create_requests_router(get_supabase))
 app.include_router(create_host_admin_router(get_supabase))
+app.include_router(create_host_applications_router(get_supabase))

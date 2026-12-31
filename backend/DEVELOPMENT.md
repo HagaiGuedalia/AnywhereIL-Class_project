@@ -29,7 +29,7 @@ console.log(result.status, await result.json())
 
 These synthetic identities match database/tests/run.mjs. No Supabase users are provisioned. Missing, duplicated or mismatched values return 401. An authenticated user lacking the required role receives 403. A role selected in the browser proves nothing outside the isolated preview.
 
-`dev_applicant` represents the pending host profile created by `database/local/seed.sql`. Its Auth fixture and host profile exist, but it deliberately has no `user_roles` row. Use `X-Dev-Role: applicant` only to select this local identity; it is not an application/database role. It can inspect `/auth/me`, but cannot create or list guest requests or exercise admin actions. The identity is only available in isolated development mode.
+`dev_applicant` represents the pending host profile created by `database/local/seed.sql`. Its Auth fixture and host profile exist, but it deliberately has no `user_roles` row. Use `X-Dev-Role: applicant` only to select this local identity; it is not an application/database role. It can inspect `/auth/me` and submit a host application with `POST /host-applications` (the seeded one makes a second application return 409), but cannot create or list guest requests or exercise admin actions. The identity is only available in isolated development mode.
 
 ## Host administration integration
 

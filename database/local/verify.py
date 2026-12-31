@@ -34,6 +34,11 @@ if sys.argv[1] == "before":
     hosts = call("GET", "/local/hosts", "admin")
     assert any(r["user_id"] == applicant and r["application_status"] == "pending" for r in hosts)
     call("GET", "/requests", "applicant", 403)
+    # The seed already holds this applicant's application.
+    application = {"full_name": "Local applicant", "phone": "0500000005", "city": "חיפה", "capacity": 2,
+                   "allowed_meals": ["friday_dinner"], "sleeping": True, "kashrut_level": "kosher"}
+    call("POST", "/host-applications", "applicant", 409, json=application)
+    call("POST", "/host-applications", "guest", 403, json=application)
     payload = {
         "cities": ["חיפה"], "sleeping": True,
         "hosting_date": str(datetime.date.today() + datetime.timedelta(days=10)),

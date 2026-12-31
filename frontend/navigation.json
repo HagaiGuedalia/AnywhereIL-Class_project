@@ -11,6 +11,16 @@
         { "route": "terms", "label": "תנאי שימוש", "clicksDesktop": 1, "clicksMobile": 2 }
       ]
     },
+    "applicant": {
+      "label": "נרשם/ת ללא תפקיד",
+      "defaultRoute": "home",
+      "nav": [
+        { "route": "home", "label": "דף הבית", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "host-apply", "label": "הצטרפות כמארחים", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "support", "label": "צור קשר", "clicksDesktop": 1, "clicksMobile": 2 },
+        { "route": "terms", "label": "תנאי שימוש", "clicksDesktop": 1, "clicksMobile": 2 }
+      ]
+    },
     "guest": {
       "label": "אורח/ת",
       "defaultRoute": "home",
@@ -52,7 +62,7 @@
     "home": {
       "title": "דף הבית",
       "story": "#175",
-      "roles": ["visitor", "guest", "host", "admin"],
+      "roles": ["visitor", "applicant", "guest", "host", "admin"],
       "summary": "חיבור בין אורחים (סטודנטים, עולים חדשים וחיילים בודדים) למשפחות מארחות לשבתות וחגים בכל רחבי הארץ."
     },
     "request": {
@@ -82,7 +92,7 @@
     "host-apply": {
       "title": "הצטרפות כמשפחה מארחת",
       "story": "#221 / #223",
-      "roles": ["visitor"],
+      "roles": ["visitor", "applicant"],
       "summary": "טופס הגשת מועמדות למשפחה מארחת או הרשמה מקישור הזמנה (ספרינט 1)."
     },
     "host-matches": {
@@ -142,13 +152,13 @@
     "support": {
       "title": "צור קשר ותמיכה",
       "story": "#242",
-      "roles": ["visitor", "guest", "host", "admin"],
+      "roles": ["visitor", "applicant", "guest", "host", "admin"],
       "summary": "טופס פנייה לצוות Anywhere in Israel לכל שאלה או תקלה (ספרינט 1)."
     },
     "terms": {
       "title": "תנאי שימוש ופרטיות",
       "story": "#175 / #255",
-      "roles": ["visitor", "guest", "host", "admin"],
+      "roles": ["visitor", "applicant", "guest", "host", "admin"],
       "summary": "תנאי השימוש בפלטפורמה, כללי השמירה על פרטיות אורחים ומארחים ופרטי יצירת קשר."
     }
   }

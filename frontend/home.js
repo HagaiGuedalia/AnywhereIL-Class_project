@@ -7,6 +7,10 @@
       { id: "cta-offer-hosting", route: "host-apply", label: "אנחנו רוצים לארח", cls: "btn btn-secondary" },
       { id: "cta-terms", route: "terms", label: "תנאי שימוש ופרטיות", cls: "btn btn-ghost" }
     ],
+    applicant: [
+      { id: "cta-offer-hosting", route: "host-apply", label: "אנחנו רוצים לארח", cls: "btn btn-primary" },
+      { id: "cta-terms", route: "terms", label: "תנאי שימוש ופרטיות", cls: "btn btn-ghost" }
+    ],
     guest: [
       { id: "cta-find-hosting", route: "request", label: "הגשת בקשת אירוח", cls: "btn btn-primary" },
       { id: "cta-my-requests", route: "my-requests", label: "הבקשות שלי", cls: "btn btn-secondary" },
