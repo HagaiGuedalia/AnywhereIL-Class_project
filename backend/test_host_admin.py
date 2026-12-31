@@ -18,8 +18,8 @@ HOST = "00000000-0000-4000-8000-000000000004"
 TOKEN = {"Authorization": "Bearer verified-token"}
 BODY = {
     "email": "family@example.invalid", "full_name": "Family", "phone": "0500000001",
-    "city": "חיפה", "capacity": 4, "meals": ["friday_dinner"],
-    "sleeping": False, "kashrut": "kosher",
+    "city": "חיפה", "capacity": 4, "allowed_meals": ["friday_dinner"],
+    "sleeping": False, "kashrut_level": "kosher",
 }
 
 
@@ -83,6 +83,7 @@ class HostAdminTests(unittest.TestCase):
         name, params = self.db.rpc.call_args.args
         self.assertEqual(name, "create_invited_host")
         self.assertEqual((params["p_admin"], params["p_user"]), (ADMIN, HOST))
+        self.assertEqual((params["p_meals"], params["p_kashrut"]), (["friday_dinner"], "kosher"))
 
     def test_auth_and_role_service_fail_closed(self):
         self.db.auth.get_user.side_effect = AuthApiError("secret", 500, None)
@@ -164,10 +165,19 @@ class HostAdminTests(unittest.TestCase):
         self.assertNotIn("secret", response.text)
 
     def test_invalid_input_never_creates_identity(self):
-        for body in ({**BODY, "email": "bad"}, {**BODY, "meals": []},
-                     {**BODY, "capacity": True}, {**BODY, "p_admin": ADMIN},
-                     {**BODY, "meals": ["friday_dinner", "friday_dinner"]}):
-            self.assertEqual(self.client.post("/admin/hosts", json=body, headers=TOKEN).status_code, 422)
+        # The same rules and messages as the application form.
+        for change, message in (
+            ({"email": "bad"}, "יש להזין כתובת אימייל תקינה"),
+            ({"allowed_meals": []}, "יש לבחור לפחות סעודה אחת, אלא אם יש מקום לינה"),
+            ({"capacity": True}, "יש להזין מספר שלם בין 1 ל-20"),
+            ({"capacity": 21}, "יש להזין מספר שלם בין 1 ל-20"),
+            ({"city": "Haifa"}, "יש לבחור עיר או יישוב מהרשימה"),
+            ({"p_admin": ADMIN}, "שדה לא מוכר"),
+        ):
+            with self.subTest(change=change):
+                response = self.client.post("/admin/hosts", json={**BODY, **change}, headers=TOKEN)
+                self.assertEqual(response.status_code, 422)
+                self.assertEqual(response.json()["errors"], {next(iter(change)): message})
         self.db.auth.admin.create_user.assert_not_called()
 
     def test_installed_sdk_contract_without_network(self):
