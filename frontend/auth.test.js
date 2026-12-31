@@ -7,8 +7,9 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const authScript = fs.readFileSync(path.join(__dirname, "auth.js"), "utf8");
+const layoutScript = fs.readFileSync(path.join(__dirname, "layout.js"), "utf8");
 
-function createAuthPage(config, authMethods) {
+function createAuthPage(config, authMethods, options = {}) {
   const elements = {
     "auth-action": {
       disabled: true,
@@ -27,9 +28,22 @@ function createAuthPage(config, authMethods) {
   };
   const documentListeners = {};
   const events = [];
+  const storage = options.storage || new Map();
+  const location = new URL(options.url || "https://app.example/index.html#home");
   let authStateListener;
   const window = {
     AII_SUPABASE_CONFIG: config,
+    location,
+    sessionStorage: options.sessionStorage || {
+      getItem(key) { return storage.has(key) ? storage.get(key) : null; },
+      setItem(key, value) { storage.set(key, value); },
+      removeItem(key) { storage.delete(key); }
+    },
+    history: {
+      replaceState(_state, _title, url) {
+        location.href = new URL(url, location.href).href;
+      }
+    },
     supabase: {
       createClient(url, anonKey) {
         assert.equal(url, config.url);
@@ -60,6 +74,7 @@ function createAuthPage(config, authMethods) {
   const context = {
     window,
     document,
+    URL,
     CustomEvent: class {
       constructor(type, options) {
         this.type = type;
@@ -76,6 +91,7 @@ function createAuthPage(config, authMethods) {
     status: elements["auth-status"],
     events,
     window,
+    storage,
     authStateListener
   };
 }
@@ -96,7 +112,121 @@ test("Google login starts Supabase OAuth", async () => {
   await page.button.listeners.click();
 
   assert.equal(options.provider, "google");
+  assert.equal(options.options.redirectTo, "https://app.example/index.html?aii_auth_callback=1");
   assert.equal(page.status.textContent, "מעבירים להתחברות של Google…");
+});
+
+test("OAuth returns to the previous route and keeps its query and site query", async () => {
+  const storage = new Map();
+  let redirectTo;
+  const page = createAuthPage(
+    { url: "https://example.supabase.co", anonKey: "public-key" },
+    { signInWithOAuth: async (value) => { redirectTo = value.options.redirectTo; return { error: null }; } },
+    { storage, url: "https://app.example/index.html?lang=he#host-apply?invite=abc%2F123" }
+  );
+  await page.button.listeners.click();
+  assert.equal(redirectTo, "https://app.example/index.html?lang=he&aii_auth_callback=1");
+
+  const callback = createAuthPage(
+    { url: "https://example.supabase.co", anonKey: "public-key" },
+    {},
+    { storage, url: redirectTo + "#access_token=secret&token_type=bearer" }
+  );
+  callback.authStateListener("SIGNED_IN", { user: { id: "user-1" } });
+  assert.equal(callback.window.location.href, "https://app.example/index.html?lang=he#host-apply?invite=abc%2F123");
+  assert.equal(storage.size, 0);
+});
+
+test("callback restores the route on INITIAL_SESSION and never navigates to stored external URLs", () => {
+  for (const route of ["https://evil.example/", "//evil.example/", "#//evil.example", "#home\nbad"]) {
+    const storage = new Map([["aii_auth_return_route", route]]);
+    const page = createAuthPage(
+      { url: "https://example.supabase.co", anonKey: "public-key" }, {},
+      { storage, url: "https://app.example/index.html?aii_auth_callback=1#access_token=secret" }
+    );
+    page.authStateListener("INITIAL_SESSION", { user: { id: "user-1" } });
+    assert.equal(page.window.location.href, "https://app.example/index.html#home");
+    assert.equal(storage.size, 0);
+  }
+});
+
+test("unsuccessful callback does not restore the pending route", () => {
+  const storage = new Map([["aii_auth_return_route", "#request"]]);
+  const page = createAuthPage(
+    { url: "https://example.supabase.co", anonKey: "public-key" }, {},
+    { storage, url: "https://app.example/index.html?aii_auth_callback=1#error=access_denied" }
+  );
+  page.authStateListener("INITIAL_SESSION", null);
+  assert.equal(page.window.location.hash, "#home");
+  assert.equal(storage.size, 0);
+  assert.match(page.status.textContent, /לא הושלמה/);
+});
+
+test("ordinary sign-in events do not consume pending return routes", () => {
+  const storage = new Map([["aii_auth_return_route", "#request"]]);
+  const page = createAuthPage(
+    { url: "https://example.supabase.co", anonKey: "public-key" }, {},
+    { storage, url: "https://app.example/index.html#terms" }
+  );
+  page.authStateListener("SIGNED_IN", { user: { id: "user-1" } });
+  assert.equal(page.window.location.hash, "#terms");
+  assert.equal(storage.get("aii_auth_return_route"), "#request");
+});
+
+test("storage failure prevents sign-in and displays an error", async () => {
+  let started = false;
+  const page = createAuthPage(
+    { url: "https://example.supabase.co", anonKey: "public-key" },
+    { signInWithOAuth: async () => { started = true; return { error: null }; } },
+    { sessionStorage: { setItem() { throw new Error("storage blocked"); } } }
+  );
+  await page.button.listeners.click();
+  assert.equal(started, false);
+  assert.match(page.status.textContent, /נכשלה/);
+});
+
+test("OAuth errors discard the saved route", async () => {
+  const page = createAuthPage(
+    { url: "https://example.supabase.co", anonKey: "public-key" },
+    { signInWithOAuth: async () => ({ error: new Error("unavailable") }) }
+  );
+  await page.button.listeners.click();
+  assert.equal(page.storage.size, 0);
+  assert.match(page.status.textContent, /נכשלה/);
+});
+
+test("OAuth exceptions discard the saved route", async () => {
+  const page = createAuthPage(
+    { url: "https://example.supabase.co", anonKey: "public-key" },
+    { signInWithOAuth: async () => { throw new Error("offline"); } }
+  );
+  await page.button.listeners.click();
+  assert.equal(page.storage.size, 0);
+  assert.match(page.status.textContent, /נכשלה/);
+});
+
+test("layout leaves the OAuth fragment intact until auth processes it", async () => {
+  const location = new URL("https://app.example/index.html?aii_auth_callback=1#access_token=secret");
+  let init;
+  const document = {
+    addEventListener(name, callback) { if (name === "DOMContentLoaded") init = callback; },
+    getElementById() { return null; },
+    querySelector() { return null; },
+    dispatchEvent() {}
+  };
+  const window = { location, addEventListener() {}, history: { replaceState() { throw new Error("fragment replaced"); } } };
+  const nav = {
+    roles: { visitor: { label: "Visitor", defaultRoute: "home", nav: [] } },
+    routes: { home: { title: "Home", roles: ["visitor"] } }
+  };
+  vm.runInNewContext(layoutScript, {
+    window, document, URL,
+    sessionStorage: { getItem() { return null; }, setItem() {} },
+    fetch: async () => ({ ok: true, json: async () => nav }),
+    CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } }
+  });
+  await init();
+  assert.equal(location.hash, "#access_token=secret");
 });
 
 test("the Supabase session updates the application auth state without preview headers", () => {

@@ -38,6 +38,8 @@ The database owner manages schema changes. See [database documentation](database
 
 Google sign-in requires `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `.env`, with the Google provider enabled in the Supabase project's Auth settings and the site URL/redirect URL allowed there. Recreate the frontend container after changing those settings. The anon key is public by design; never use the server-only `SUPABASE_KEY` in the browser. The frontend receives only the two public Auth settings at container startup. This creates a browser session only; backend token verification and role-based API authorization are separate work and are not enabled by this frontend integration.
 
+The OAuth redirect returns to the current site path with `aii_auth_callback=1` in its query string; the Supabase owner must allow that callback URL, including any existing query parameters. The previous in-app route is kept in the same tab's session storage and restored after sign-in. Browser session storage must be available.
+
 For an isolated persistent development database and synthetic identities, see [the local preview instructions](backend/DEVELOPMENT.md#persistent-isolated-preview). It is separate from the shared Supabase project and the standard Compose stack.
 
 Without database settings the `/checks` endpoints are unavailable. For an approved database, configure both Supabase values and run `docker compose up -d --force-recreate backend`. On the home page, refresh the latest 20 records with **רענן רשומות** or select **ספור רשומות** to count all rows. Use only synthetic data for authorized writes. For PostgreSQL error 42501, ask the owner to verify grants while keeping RLS enabled.
