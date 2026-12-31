@@ -929,14 +929,6 @@ textarea:focus-visible {
   margin: 10px 0 0;
 }
 
-.demo-notice {
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--brand-gold-soft);
-  color: #7a4e0d;
-  font-size: 0.9rem;
-}
-
 .btn:disabled {
   opacity: 0.6;
   cursor: default;

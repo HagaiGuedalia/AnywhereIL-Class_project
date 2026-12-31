@@ -1,41 +1,23 @@
 """Opt-in production host administration using verified Auth identities."""
 
 import os
-from typing import Callable, Literal
+from typing import Callable
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from postgrest.exceptions import APIError
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError
 from supabase_auth.errors import AuthApiError, AuthError
 
 from auth import dev_requested
-
-Meal = Literal["friday_dinner", "saturday_lunch", "seuda_shlishit"]
-Kashrut = Literal["any", "kosher", "mehadrin"]
+from host_applications import HostApplication, field_error_response
 
 
-class InvitedHost(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+class InvitedHost(HostApplication):
+    """The application form fields, plus the address that receives the invitation."""
 
     email: str = Field(min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-    full_name: str = Field(min_length=1, max_length=120)
-    phone: str = Field(pattern=r"^\+?[0-9]{7,15}$")
-    city: str = Field(min_length=1, max_length=100)
-    capacity: StrictInt = Field(ge=1, le=32767)
-    meals: list[Meal] = Field(max_length=3)
-    sleeping: StrictBool
-    kashrut: Kashrut
-    address: str | None = Field(default=None, min_length=1, max_length=300)
-    neighborhood: str | None = Field(default=None, min_length=1, max_length=120)
-    about_family: str | None = Field(default=None, min_length=1, max_length=2000)
-
-    @model_validator(mode="after")
-    def valid_meals(self):
-        if len(set(self.meals)) != len(self.meals) or (not self.sleeping and not self.meals):
-            raise ValueError("Invalid meals")
-        return self
 
 
 class Suspension(BaseModel):
@@ -86,8 +68,12 @@ def create_host_admin_router(get_supabase: Callable) -> APIRouter:
         return user_id
 
     @router.post("", status_code=201)
-    def create_host(item: InvitedHost, admin: UUID = Depends(administrator),
+    def create_host(payload: dict = Body(), admin: UUID = Depends(administrator),
                     db=Depends(get_supabase)):
+        try:
+            item = InvitedHost.model_validate(payload)
+        except ValidationError as error:
+            return field_error_response(error)
         # Auth's invite endpoint can reuse an existing unconfirmed identity.
         # Create first: Auth rejects duplicate email addresses instead.
         try:
@@ -109,8 +95,8 @@ def create_host_admin_router(get_supabase: Callable) -> APIRouter:
         params = {
             "p_admin": str(admin), "p_user": str(user_id), "p_email": item.email,
             "p_full_name": item.full_name, "p_phone": item.phone, "p_city": item.city,
-            "p_capacity": item.capacity, "p_meals": item.meals, "p_sleeping": item.sleeping,
-            "p_kashrut": item.kashrut, "p_address": item.address,
+            "p_capacity": item.capacity, "p_meals": item.allowed_meals, "p_sleeping": item.sleeping,
+            "p_kashrut": item.kashrut_level, "p_address": item.address,
             "p_neighborhood": item.neighborhood, "p_about_family": item.about_family,
         }
         try:

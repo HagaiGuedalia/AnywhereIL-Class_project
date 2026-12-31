@@ -1,23 +1,15 @@
-// Data for the host screens. Applications and the host profile use the API (AB#271, AB#273, AB#276).
-// The admin's host list is demo data in memory, until AB#278 replaces it.
+// Reads and saves the data of the host screens through the API (AB#271, AB#273, AB#276, AB#278).
 (function () {
   "use strict";
 
   const API_BASE = "http://localhost:8000";
-  const hosts = [
-    {
-      id: "demo-3", application_status: "approved", full_name: "משפחת הדגמה ג", phone: "0500000003",
-      city: "ירושלים", neighborhood: "קטמון", address: "רחוב הדוגמה 3", capacity: 4,
-      allowed_meals: ["friday_dinner", "saturday_lunch", "seuda_shlishit"], kashrut_level: "kosher", sleeping: true,
-      about_family: "אוהבים שולחן שבת מלא באורחים."
-    },
-    {
-      id: "demo-4", application_status: "suspended", full_name: "משפחת הדגמה ד", phone: "0500000004", city: "חיפה",
-      neighborhood: null, address: null, capacity: 2,
-      allowed_meals: ["saturday_lunch"], kashrut_level: "any", sleeping: false, about_family: null
-    }
-  ];
-  let nextId = 5;
+  const EMAIL_ERROR = "יש להזין כתובת אימייל תקינה";
+  const ADD_REFUSALS = {
+    404: "אי אפשר להוסיף מארח עדיין. ההזמנה דורשת התחברות אמיתית לאתר, שעוד לא חוברה.",
+    409: "כבר יש משתמש עם האימייל הזה.",
+    502: "לא ברור אם ההזמנה נשלחה. יש לבדוק לפני שמנסים שוב.",
+    503: "לא ברור אם ההזמנה נשלחה. יש לבדוק לפני שמנסים שוב."
+  };
 
   // Copy only form fields, so a form can never change the status or the owner.
   function formDetails(values) {
@@ -66,34 +58,24 @@
     return request("PUT", "/host-profile", formDetails(values));
   }
 
-  function isHost(host) {
-    return host.application_status === "approved" || host.application_status === "suspended";
-  }
-
   async function searchHosts(query) {
-    const text = String(query || "").trim().toLowerCase();
-    const phone = text.replace(/[\s()-]/g, "");
-    return structuredClone(
-      hosts.filter(function (host) {
-        const matches =
-          host.full_name.toLowerCase().includes(text) ||
-          host.city.toLowerCase().includes(text) ||
-          (phone !== "" && host.phone.includes(phone));
-        return isHost(host) && matches;
-      })
-    );
+    return (await request("GET", "/hosts?search=" + encodeURIComponent(query || ""))).hosts;
   }
 
-  // Without an id a new active host is added. Editing never changes the status.
-  async function saveHost(id, values) {
-    let host = hosts.find((item) => item.id === id);
-    if (id === null) {
-      host = { id: "demo-" + nextId++, application_status: "approved" };
-      hosts.push(host);
+  function saveHost(id, values) {
+    return request("PUT", "/hosts/" + encodeURIComponent(id), formDetails(values));
+  }
+
+  // Creates the family's account and invites it by email. It becomes a host after approval.
+  async function addHost(email, values) {
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw Object.assign(new Error("Invalid email"), { userMessage: EMAIL_ERROR });
+    try {
+      return await request("POST", "/admin/hosts", Object.assign(formDetails(values), { email: email }));
+    } catch (error) {
+      if (error.fieldErrors && error.fieldErrors.email) error.userMessage = error.fieldErrors.email;
+      else error.userMessage = ADD_REFUSALS[error.status] || error.userMessage;
+      throw error;
     }
-    if (!host || !isHost(host)) throw new Error("Host not found");
-    Object.assign(host, formDetails(values));
-    return structuredClone(host);
   }
 
   window.AII_HOST_DATA = {
@@ -103,6 +85,7 @@
     getMyProfile: getMyProfile,
     saveMyProfile: saveMyProfile,
     searchHosts: searchHosts,
-    saveHost: saveHost
+    saveHost: saveHost,
+    addHost: addHost
   };
 })();

@@ -181,7 +181,6 @@
   }
 
   window.AII_HOST_FORM = {
-    DEMO_NOTICE: '<p class="demo-notice">מצב הדגמה: הנתונים נשמרים רק עד רענון הדף.</p>',
     fieldNames: FIELDS.map((field) => field.name),
     escapeHtml: escapeHtml,
     parseEntries: parseEntries,

@@ -86,6 +86,7 @@ _MESSAGES = {
 }
 # For these fields every invalid value has the same explanation.
 _FIELD_MESSAGES = {
+    "email": "יש להזין כתובת אימייל תקינה",
     "capacity": "יש להזין מספר שלם בין 1 ל-20",
     "sleeping": "יש לבחור כן או לא",
 }

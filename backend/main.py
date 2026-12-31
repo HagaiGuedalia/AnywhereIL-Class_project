@@ -10,6 +10,7 @@ from api_logging import configure_logging, invalid_input, log_request
 from auth import CurrentUser, dev_requested, get_current_user
 from host_admin import create_host_admin_router
 from host_applications_router import create_host_applications_router
+from host_management_router import create_host_management_router
 from host_profile_router import create_host_profile_router
 from requests_router import create_requests_router
 
@@ -114,3 +115,4 @@ app.include_router(create_requests_router(get_supabase))
 app.include_router(create_host_admin_router(get_supabase))
 app.include_router(create_host_applications_router(get_supabase))
 app.include_router(create_host_profile_router(get_supabase))
+app.include_router(create_host_management_router(get_supabase))
