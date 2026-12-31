@@ -144,7 +144,7 @@ test("values are escaped before they are shown", () => {
   assert.doesNotMatch(html, /<img|<script>/);
 });
 
-test("a submitted application waits for approval and keeps no link to the form", async () => {
+test("a demo application waits for approval and keeps no link to the form", async () => {
   const typed = { ...VALID };
   const saved = await window.AII_HOST_DATA.submitApplication(typed);
   assert.equal(saved.application_status, "pending");
@@ -153,10 +153,88 @@ test("a submitted application waits for approval and keeps no link to the form",
   assert.equal(saved.full_name, VALID.full_name);
 });
 
-test("the application screen is connected to its route and says it is a demo", () => {
+// Opens the real screen with a minimal page and submits it once.
+async function submitScreen(t, reply, typed = VALID) {
+  const element = () => ({ textContent: "", hidden: true, setAttribute() {}, removeAttribute() {}, focus() {} });
+  const errors = {};
+  const status = element();
+  const button = element();
+  const page = { calls: [], errors, status, button };
+  const formElement = {
+    querySelector(selector) {
+      if (selector === '[role="status"]') return status;
+      if (selector === '[type="submit"]') return button;
+      const place = selector.match(/^#host-(.+)-error$/);
+      return place ? (errors[place[1]] ||= element()) : null;
+    },
+    querySelectorAll: () => [],
+    addEventListener: (_, handler) => { page.submit = () => handler({ preventDefault() {} }); }
+  };
+  const root = { innerHTML: "", querySelector: (selector) => (selector === "form" ? formElement : element()) };
+  const entries = Object.entries(typed).flatMap(([name, value]) =>
+    [].concat(value ?? "").map((item) => [name, item === true ? "yes" : item === false ? "no" : String(item)]));
+  const { FormData, fetch } = global;
+  t.after(() => { Object.assign(global, { FormData, fetch }); delete window.AII_AUTH; });
+  global.FormData = function () { return entries; };
+  global.fetch = async (url, options) => {
+    page.calls.push({ url, options });
+    if (reply instanceof Error) throw reply;
+    return { ok: reply.status < 300, status: reply.status, json: async () => reply.body };
+  };
+  window.AII_AUTH = { headers: { "X-Dev-Role": "applicant", "X-Dev-User-Id": "dev_applicant" } };
+  window.AII_SCREENS["host-apply"](root);
+  page.formHtml = root.innerHTML;
+  await page.submit();
+  page.html = root.innerHTML;
+  return page;
+}
+
+test("a valid application is sent to the server and confirmed", async (t) => {
+  const page = await submitScreen(t, { status: 201, body: { application_status: "pending" } });
+  assert.equal(page.calls.length, 1);
+  const { url, options } = page.calls[0];
+  assert.equal(url, "http://localhost:8000/host-applications");
+  assert.equal(options.method, "POST");
+  assert.deepEqual(options.headers, {
+    "Content-Type": "application/json", "X-Dev-Role": "applicant", "X-Dev-User-Id": "dev_applicant"
+  });
+  assert.deepEqual(JSON.parse(options.body), VALID);
+  assert.match(page.html, /הבקשה התקבלה/);
+});
+
+test("an invalid application is not sent", async (t) => {
+  const page = await submitScreen(t, { status: 201, body: {} }, { ...VALID, phone: "123" });
+  assert.deepEqual(page.calls, []);
+  assert.equal(page.errors.phone.textContent, "יש להזין מספר טלפון תקין");
+});
+
+test("errors the server finds are shown next to their fields", async (t) => {
+  const page = await submitScreen(t, { status: 422, body: { errors: { city: "יש לבחור עיר או יישוב מהרשימה" } } });
+  assert.equal(page.errors.city.textContent, "יש לבחור עיר או יישוב מהרשימה");
+  assert.equal(page.errors.city.hidden, false);
+  assert.equal(page.status.textContent, "יש לתקן את השדות המסומנים.");
+});
+
+for (const [name, reply, message] of [
+  ["not signed in", { status: 401, body: {} }, /להתחבר/],
+  ["already has a role", { status: 403, body: {} }, /תפקיד/],
+  ["already applied", { status: 409, body: {} }, /כבר הגשתם/],
+  ["database unavailable", { status: 503, body: {} }, /לא זמינה/],
+  ["server error", { status: 500, body: { detail: "Database write failed" } }, /השמירה נכשלה/],
+  ["no connection", new TypeError("Failed to fetch"), /השמירה נכשלה/]
+]) {
+  test(`a refused application explains why and keeps the form: ${name}`, async (t) => {
+    const page = await submitScreen(t, reply);
+    assert.match(page.status.textContent, message);
+    assert.equal(page.html, page.formHtml);
+    assert.equal(page.button.disabled, false);
+  });
+}
+
+test("the application screen is connected to its route and is no longer a demo", () => {
   const screen = window.AII_SCREENS["host-apply"];
   assert.equal(typeof screen, "function");
-  assert.match(read("host-apply.js"), /DEMO_NOTICE/);
+  assert.doesNotMatch(read("host-apply.js"), /DEMO_NOTICE/);
   assert.match(read("layout.js"), /AII_SCREENS\[currentRoute\]/);
 });
 

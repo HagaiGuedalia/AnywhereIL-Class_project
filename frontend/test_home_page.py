@@ -28,7 +28,7 @@ class HomePageTests(unittest.TestCase):
 
         # Verify every role CTA block only links to routes permitted for that role
         routes = self.config["routes"]
-        for role in ("visitor", "guest", "host", "admin"):
+        for role in ("visitor", "applicant", "guest", "host", "admin"):
             match = re.search(rf"{role}:\s*\[(.*?)\]", self.home_js, re.S)
             self.assertIsNotNone(match, f"Missing CTA config for role {role}")
             cta_routes = re.findall(r'route:\s*"([^"]+)"', match.group(1))

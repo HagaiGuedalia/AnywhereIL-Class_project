@@ -31,22 +31,31 @@ class LayoutNavigationTests(unittest.TestCase):
 
     def test_roles_defined_and_scoped_appropriately(self):
         roles = self.config["roles"]
-        self.assertEqual(set(roles.keys()), {"visitor", "guest", "host", "admin"})
+        self.assertEqual(set(roles.keys()), {"visitor", "applicant", "guest", "host", "admin"})
 
+        applicant_routes = {item["route"] for item in roles["applicant"]["nav"]}
         visitor_routes = {item["route"] for item in roles["visitor"]["nav"]}
         guest_routes = {item["route"] for item in roles["guest"]["nav"]}
         host_routes = {item["route"] for item in roles["host"]["nav"]}
         admin_routes = {item["route"] for item in roles["admin"]["nav"]}
 
-        for non_admin in (visitor_routes, guest_routes, host_routes):
+        for non_admin in (visitor_routes, applicant_routes, guest_routes, host_routes):
             self.assertFalse(any(r.startswith("admin-") for r in non_admin))
 
+        self.assertIn("host-apply", applicant_routes)
+        self.assertNotIn("request", applicant_routes)
         self.assertIn("request", guest_routes)
         self.assertIn("my-requests", guest_routes)
         self.assertIn("host-matches", host_routes)
         self.assertIn("host-schedule", host_routes)
         self.assertIn("admin-requests", admin_routes)
         self.assertIn("admin-hosts", admin_routes)
+
+    def test_role_switcher_offers_every_role_with_its_identity(self):
+        for role in self.config["roles"]:
+            self.assertIn(f'<option value="{role}">', self.html)
+            if role != "visitor":
+                self.assertIn(f'{role}: "dev_{role}"', self.js)
 
     def test_all_nav_items_valid_and_reachable_within_three_clicks(self):
         routes = self.config["routes"]
