@@ -4,13 +4,12 @@ from typing import Callable
 from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, HTTPException, status
-from fastapi.responses import JSONResponse
 from postgrest.exceptions import APIError
 from pydantic import ValidationError
 
 from auth import CurrentUser, get_current_user, require_role
 from host_admin import host_transition
-from host_applications import HOST_COLUMNS, HostApplication, field_errors, host_details
+from host_applications import HOST_COLUMNS, HostApplication, field_error_response, host_details
 
 UNIQUE_VIOLATION = "23505"
 
@@ -35,7 +34,7 @@ def create_host_applications_router(get_supabase_dep: Callable) -> APIRouter:
         try:
             application = HostApplication.model_validate(payload)
         except ValidationError as error:
-            return JSONResponse({"detail": "Invalid request", "errors": field_errors(error)}, status_code=422)
+            return field_error_response(error)
 
         record = {**application.model_dump(), "user_id": str(user.id), "application_status": "pending"}
         try:

@@ -7,7 +7,6 @@
     401: "כדי להגיש בקשה לארח צריך להתחבר.",
     403: "רק מי שעדיין אין לו תפקיד באתר יכול להגיש בקשה לארח.",
     409: "כבר הגשתם בקשה לארח.",
-    422: "יש לתקן את השדות המסומנים.",
     503: "השמירה לא זמינה כרגע. הפרטים נשארו בטופס, אפשר לנסות שוב מאוחר יותר."
   };
 
@@ -15,7 +14,7 @@
     try {
       await window.AII_HOST_DATA.submitApplication(values);
     } catch (error) {
-      error.userMessage = REFUSALS[error.status];
+      error.userMessage = REFUSALS[error.status] || error.userMessage;
       throw error;
     }
   }
