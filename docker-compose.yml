@@ -24,6 +24,9 @@ services:
     build: ./frontend
     ports:
       - "127.0.0.1:3000:80"
+    environment:
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
     depends_on:
       backend:
         condition: service_healthy

@@ -1,3 +1,9 @@
+FROM node:24-alpine AS auth-sdk
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
 FROM nginx:stable-alpine
 
 COPY index.html /usr/share/nginx/html/index.html
@@ -13,8 +19,12 @@ COPY site-notice.js /usr/share/nginx/html/site-notice.js
 COPY host-apply.js /usr/share/nginx/html/host-apply.js
 COPY admin-hosts.js /usr/share/nginx/html/admin-hosts.js
 COPY host-profile.js /usr/share/nginx/html/host-profile.js
+COPY auth.js /usr/share/nginx/html/auth.js
 COPY layout.js /usr/share/nginx/html/layout.js
+COPY --from=auth-sdk /app/node_modules/@supabase/supabase-js/dist/umd/supabase.js /usr/share/nginx/html/supabase-client.js
 COPY navigation.json /usr/share/nginx/html/navigation.json
+COPY 20-supabase-config.sh /docker-entrypoint.d/20-supabase-config.sh
+RUN chmod +x /docker-entrypoint.d/20-supabase-config.sh
 
 COPY site.conf /etc/nginx/conf.d/default.conf
 EXPOSE 80

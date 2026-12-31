@@ -1,0 +1,7 @@
+{
+  "name": "anywhere-il-frontend",
+  "private": true,
+  "dependencies": {
+    "@supabase/supabase-js": "2.121.0"
+  }
+}

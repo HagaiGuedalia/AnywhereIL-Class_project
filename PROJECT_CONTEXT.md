@@ -1,6 +1,6 @@
 # Anywhere in Israel – Project Context
 
-Last updated: 2026-12-28. Update this file in your PR whenever something here changes.
+Last updated: 2026-12-31. Update this file in your PR whenever something here changes.
 
 Shared background for team members and their AI coding agents.
 
@@ -18,7 +18,7 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 | Backend | Python, FastAPI | `backend/main.py`, http://localhost:8000/docs |
 | Database | Supabase (PostgreSQL) | SQL files in `database/` |
 | AI | Backend LLM API (planned, with deterministic fallback) | `backend/`, API key in `.env` only |
-| Sign-in | Google through Supabase Auth (planned) | |
+| Sign-in | Google through Supabase Auth (`frontend/auth.js`) | Public browser configuration from `.env` |
 | Run | Docker Compose | `docker compose up --build` |
 | CI | GitHub Actions on every PR and push to main, including frontend tests in `backend-tests`. Database PRs also run `postgres-tests` | `.github/workflows/ci.yml` |
 
@@ -29,8 +29,9 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 
 - Working: backend health check, writing and reading `infra_checks` records, and counting them (the "ספור רשומות" button, with unit tests in `backend/test_count.py`).
 - The five database migrations are on main. Shared deployment is a separate step.
+- AB#294 adds Google OAuth sign-in and Supabase sign-out controls to the site. Frontend auth uses only `SUPABASE_URL` and the public `SUPABASE_ANON_KEY`; the Google provider and redirect URLs still require configuration by the Supabase owner. Real role loading and verified backend token use are separate Sprint 2 tasks.
 - AB#293 adds migration 007 for host lifecycle, historical administrator attribution and booking integrity, an isolated persistent development preview, and opt-in host-admin routes using Supabase token verification. It has not been applied to shared Supabase; the routes need verification against an approved isolated Auth environment before use. General application login remains future work.
-- AB#287 adds validated infrastructure endpoints, safe request logs and [isolated local identity dependencies](backend/DEVELOPMENT.md). Preview identities cannot access Supabase. Google sign-in remains planned.
+- AB#287 adds validated infrastructure endpoints, safe request logs and [isolated local identity dependencies](backend/DEVELOPMENT.md). Preview identities cannot access Supabase; client sign-in and verified backend token use are handled separately by AB#294 and AB#297.
 - Host applications (AB#221): validation rules and Hebrew field messages in `backend/host_applications.py`. Fields follow `database/002_hosts.sql`, and optional fields left empty are saved as null. `POST /host-applications` (`backend/host_applications_router.py`, AB#271) saves an application as pending for a signed-in user without a role. A second application returns 409, and invalid fields return 422 with a message for each field.
 - The application form at `#host-apply` (AB#221) saves through that endpoint. In the role switcher choose "נרשם/ת ללא תפקיד" to submit. Without a database it shows that saving is unavailable.
 - An admin reviews saved applications at `#admin-hosts` (AB#240) through `GET /host-applications` and `POST /host-applications/{id}/approve` or `/reject` (AB#273). Approval uses the `approve_host` database function, and a decided application returns 409. A notice at the top of every page tells an admin how many applications wait (`frontend/site-notice.js`, `GET /host-applications/pending-count`, AB#272), and tells a family whether it was approved or rejected until the family closes it (`GET /host-applications/mine`, AB#275). What was read is remembered only in that browser. Email and WhatsApp notifications are Sprint 2 (AB#245, AB#246).
@@ -62,3 +63,4 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 - AB#285 (story 179, pending deployment) · Enforce matching and completed-stay feedback in database/004_matching.sql.
 - AB#286 (story 179, pending deployment) · Unify support tickets and document the ER model in database/005_support.sql.
 - AB#266 / AB#267 / AB#268 (stories #194, #195) · Added hosting request submission API (`POST/GET /requests` with `backend/auth.py` guards), AI bio helper (`POST /ai/draft-bio` with fallback), and guest request form with meals/sleeping and host preview card.
+- 2026-12-31: AB#294 adds Google sign-in and sign-out through Supabase Auth to the frontend. The public browser key is injected at container startup; Google provider configuration remains with the Supabase owner.

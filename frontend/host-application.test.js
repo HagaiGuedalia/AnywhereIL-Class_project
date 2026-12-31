@@ -282,6 +282,14 @@ test("every script on the page is copied into the container image", () => {
   for (const name of ["host-form.js", "host-data.js", "host-apply.js"]) assert.ok(scripts.includes(name), name);
   assert.equal(scripts.at(-1), "layout.js");
   for (const name of scripts) {
+    if (name === "supabase-config.js") {
+      assert.ok(read("Dockerfile").includes("COPY 20-supabase-config.sh /docker-entrypoint.d/"), name);
+      continue;
+    }
+    if (name === "supabase-client.js") {
+      assert.ok(read("Dockerfile").includes("dist/umd/supabase.js /usr/share/nginx/html/supabase-client.js"), name);
+      continue;
+    }
     assert.ok(read("Dockerfile").includes(`COPY ${name} /usr/share/nginx/html/${name}`), name);
   }
 });

@@ -93,6 +93,28 @@ class LayoutNavigationTests(unittest.TestCase):
         self.assertIn('id="countResult"', self.js)
         self.assertIn("/checks/count", self.js)
 
+    def test_google_auth_uses_public_runtime_config_and_is_loaded_before_layout(self):
+        auth_script = self.html.index('src="./auth.js"')
+        layout_script = self.html.index('src="./layout.js"')
+        self.assertLess(auth_script, layout_script)
+        self.assertIn('id="auth-action"', self.html)
+        self.assertIn('id="auth-user"', self.html)
+        self.assertIn('id="auth-status"', self.html)
+
+        compose = (FRONTEND_DIR.parent / "docker-compose.yml").read_text(encoding="utf-8")
+        frontend_config = compose.split("  frontend:", 1)[1]
+        self.assertIn("SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}", frontend_config)
+        self.assertNotIn("SUPABASE_KEY:", frontend_config)
+
+        dockerfile = (FRONTEND_DIR / "Dockerfile").read_text(encoding="utf-8")
+        self.assertIn("COPY auth.js /usr/share/nginx/html/auth.js", dockerfile)
+        self.assertIn("COPY 20-supabase-config.sh /docker-entrypoint.d/", dockerfile)
+        self.assertIn("RUN chmod +x /docker-entrypoint.d/20-supabase-config.sh", dockerfile)
+        self.assertIn(
+            "dist/umd/supabase.js /usr/share/nginx/html/supabase-client.js",
+            dockerfile,
+        )
+
     def test_dockerfile_does_not_copy_itself(self):
         dockerfile = (FRONTEND_DIR / "Dockerfile").read_text(encoding="utf-8")
         self.assertNotIn("COPY . ", dockerfile)

@@ -2,5 +2,7 @@
 !*.html
 !*.css
 !*.js
+!*.sh
+!package*.json
 !navigation.json
 !site.conf

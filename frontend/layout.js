@@ -53,6 +53,13 @@
 
   function setRole(role) {
     if (!navConfig || !navConfig.roles[role]) return;
+    if (
+      window.AII_AUTH &&
+      window.AII_AUTH.source === "supabase" &&
+      window.AII_AUTH.isAuthenticated
+    ) {
+      return;
+    }
     currentRole = role;
     window.AII_AUTH = buildAuthState(role);
     try {
@@ -80,6 +87,23 @@
     } else {
       renderCurrentView(false);
     }
+  }
+
+  function handleAuthChanged(event) {
+    const auth = event.detail || {};
+    if (auth.source !== "supabase") return;
+
+    const roleBar = document.querySelector(".role-bar");
+    if (roleBar) roleBar.hidden = Boolean(auth.isAuthenticated);
+    if (!auth.isAuthenticated || currentRole === "visitor") return;
+
+    currentRole = "visitor";
+    const roleSelect = document.getElementById("role-switcher");
+    if (roleSelect) roleSelect.value = currentRole;
+    const roleBadge = document.getElementById("active-role-badge");
+    if (roleBadge) roleBadge.textContent = navConfig.roles[currentRole].label;
+    renderNavMenus();
+    renderCurrentView(false);
   }
 
   function getRouteFromHash() {
@@ -431,6 +455,8 @@
   }
 
   function bindGlobalEvents() {
+    document.addEventListener("aii:auth-changed", handleAuthChanged);
+
     const toggle = document.getElementById("mobile-menu-toggle");
     if (toggle) {
       toggle.addEventListener("click", toggleMobileMenu);
