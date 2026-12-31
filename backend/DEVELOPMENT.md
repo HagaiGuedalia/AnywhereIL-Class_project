@@ -1,4 +1,4 @@
-# Sprint 1 backend contract
+# Backend identity contract
 
 Run from the project root. Use the standard Compose stack on a trusted workstation with loopback-only port publishing. Never expose preview mode on a LAN, proxy, tunnel, shared host or cloud deployment. Do not attach untrusted containers to the Compose network. Docker NAT can present a private bridge address.
 
@@ -31,9 +31,28 @@ These synthetic identities match database/tests/run.mjs. No Supabase users are p
 
 `dev_applicant` represents the pending host profile created by `database/local/seed.sql`. Its Auth fixture and host profile exist, but it deliberately has no `user_roles` row. Use `X-Dev-Role: applicant` only to select this local identity; it is not an application/database role. It can inspect `/auth/me` and submit a host application with `POST /host-applications` (the seeded one makes a second application return 409), but cannot create or list guest requests or exercise admin actions. The identity is only available in isolated development mode.
 
+## Supabase identity
+
+With `DEV_AUTH_MODE=false` and `VERIFIED_AUTH_ENABLED=true`, protected application endpoints accept exactly one
+`Authorization: Bearer <access-token>` header. The backend verifies each token
+with Supabase Auth's `get_user`, then reads the user's current role from
+`user_roles` using the server-only Supabase service-role key. An authenticated
+user without a role has `role: null`. Role claims and development headers are
+never trusted. Invalid credentials return 401, insufficient role returns 403,
+and missing configuration or provider/database failures return 503. Configure
+`SUPABASE_URL` and `SUPABASE_KEY` on the backend only; never send the service
+key to clients. No token or role result is cached.
+
+Verified application identity is disabled by default to avoid exposing
+privileged-client endpoints before their permissions audit (AB#299 and
+AB#300). The provider, deployed schema, key permissions and end-to-end sign-in still
+require validation in an approved isolated Supabase environment. The frontend
+sign-in integration is separate work. Never use shared Supabase for testing
+without the owner's authorization.
+
 ## Host administration integration
 
-The host administration routes are disabled unless `HOST_ADMIN_API_ENABLED=true` and `DEV_AUTH_MODE` is off. They require the backend-only Supabase URL and service-role key, an existing database administrator role and a bearer token. For these routes only, Supabase Auth verifies the token remotely and the backend reads the current role from the database; it never trusts role claims or development headers. The regular `/auth/me` and other application routes still use the isolated development resolver and do not provide production login.
+The host administration routes are disabled unless `HOST_ADMIN_API_ENABLED=true` and `DEV_AUTH_MODE` is off. They require the backend-only Supabase URL and service-role key, an existing database administrator role and a bearer token. Supabase Auth verifies the token remotely and the backend reads the current role from the database; it never trusts role claims or development headers.
 
 `POST /admin/hosts` creates a new, unconfirmed Auth user, creates its pending host profile using the database RPC, then sends the invitation. Creating first is important: the Auth invite operation can reuse an existing unconfirmed identity. An existing email is rejected rather than adopted. These are separate external operations, not one transaction. If an operation times out or returns an unexpected result, the endpoint reports that the outcome needs reconciliation; do not blindly retry, invite an existing account or delete an identity. An authorized operator must inspect Auth and host profile state before deciding how to proceed. No automatic cleanup or retry is performed.
 
@@ -70,7 +89,7 @@ def example(user: CurrentUser = Depends(require_role("host"))):
     return {"id": user.id}
 ```
 
-Use Depends(get_current_user) for any signed-in identity or require_role("guest") and require_role("admin") as needed. Always derive ownership from user.id. Use mocks or isolated fixtures for protected operations. Never connect the preview resolver to a privileged client. Future Supabase JWT verification belongs inside get_current_user, preserving the CurrentUser contract. No production login is provided in this sprint.
+Use Depends(get_current_user) for any signed-in identity or require_role("guest") and require_role("admin") as needed. Always derive ownership from user.id. Use mocks or isolated fixtures for protected operations. Never connect the preview resolver to a privileged client.
 
 ## Verification
 
