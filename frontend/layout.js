@@ -91,13 +91,12 @@
 
   function handleAuthChanged(event) {
     const auth = event.detail || {};
-    if (auth.source !== "supabase") return;
+    if (auth.source !== "supabase" || !navConfig) return;
 
     const roleBar = document.querySelector(".role-bar");
     if (roleBar) roleBar.hidden = Boolean(auth.isAuthenticated);
-    if (!auth.isAuthenticated || currentRole === "visitor") return;
 
-    currentRole = "visitor";
+    currentRole = auth.isAuthenticated && navConfig.roles[auth.role] ? auth.role : "visitor";
     const roleSelect = document.getElementById("role-switcher");
     if (roleSelect) roleSelect.value = currentRole;
     const roleBadge = document.getElementById("active-role-badge");
@@ -530,7 +529,11 @@
     const initialHash = isAuthCallback ? "home" : getRouteFromHash();
     currentRoute = initialHash === "main-content" ? "home" : initialHash;
     bindGlobalEvents();
-    setRole(getStoredRole());
+    if (window.AII_AUTH && window.AII_AUTH.source === "supabase") {
+      handleAuthChanged({ detail: window.AII_AUTH });
+    } else {
+      setRole(getStoredRole());
+    }
 
     window.AII_LAYOUT = {
       setRole: setRole,

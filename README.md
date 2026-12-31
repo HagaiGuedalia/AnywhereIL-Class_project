@@ -40,6 +40,8 @@ Google sign-in requires `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `.env`, with t
 
 The OAuth redirect returns to the current site path with `aii_auth_callback=1` in its query string; the Supabase owner must allow that callback URL, including any existing query parameters. The previous in-app route is kept in the same tab's session storage and restored after sign-in. Browser session storage must be available.
 
+The frontend loads menus from the backend's `GET /auth/me` using the session bearer token via the same-origin Nginx proxy. Missing or invalid identity data leaves visitor menus and reports an error. Real roles depend on verified backend identity (AB#297), its permission audit and approved provider validation; menus do not enforce security. Use HTTPS outside loopback.
+
 For an isolated persistent development database and synthetic identities, see [the local preview instructions](backend/DEVELOPMENT.md#persistent-isolated-preview). It is separate from the shared Supabase project and the standard Compose stack.
 
 Without database settings the `/checks` endpoints are unavailable. For an approved database, configure both Supabase values and run `docker compose up -d --force-recreate backend`. On the home page, refresh the latest 20 records with **רענן רשומות** or select **ספור רשומות** to count all rows. Use only synthetic data for authorized writes. For PostgreSQL error 42501, ask the owner to verify grants while keeping RLS enabled.

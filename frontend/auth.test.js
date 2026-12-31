@@ -28,6 +28,7 @@ function createAuthPage(config, authMethods, options = {}) {
   };
   const documentListeners = {};
   const events = [];
+  const timers = [];
   const storage = options.storage || new Map();
   const location = new URL(options.url || "https://app.example/index.html#home");
   let authStateListener;
@@ -75,6 +76,8 @@ function createAuthPage(config, authMethods, options = {}) {
     window,
     document,
     URL,
+    fetch: options.fetch || (async () => { throw new Error("offline"); }),
+    setTimeout(callback) { timers.push(callback); },
     CustomEvent: class {
       constructor(type, options) {
         this.type = type;
@@ -92,7 +95,13 @@ function createAuthPage(config, authMethods, options = {}) {
     events,
     window,
     storage,
-    authStateListener
+    authStateListener,
+    async runTimers() {
+      while (timers.length) {
+        timers.shift()();
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+    }
   };
 }
 
@@ -298,4 +307,112 @@ test("auth controls stay unavailable until Supabase public config is provided", 
 
   assert.equal(page.button.disabled, true);
   assert.match(page.status.textContent, /Supabase URL ומפתח anon ציבורי/);
+});
+
+test("loads only the server-authorized role for the current identity", async () => {
+  for (const [serverRole, expected] of [["guest", "guest"], ["host", "host"], ["admin", "admin"], [null, "applicant"]]) {
+    let request;
+    const page = createAuthPage({ url: "url", anonKey: "key" }, {}, {
+      fetch: async (url, options) => {
+        request = { url, options };
+        return { ok: true, json: async () => ({ id: "user-1", role: serverRole }) };
+      }
+    });
+    page.authStateListener("SIGNED_IN", {
+      access_token: "token", user: { id: "user-1", user_metadata: { role: "admin" } }
+    });
+    assert.equal(page.window.AII_AUTH.role, "visitor");
+    await page.runTimers();
+    assert.equal(page.window.AII_AUTH.role, expected);
+    assert.equal(request.url, "/auth/me");
+    assert.equal(request.options.headers.Authorization, "Bearer token");
+    assert.deepEqual(Object.keys(page.window.AII_AUTH.headers), []);
+  }
+});
+
+test("unavailable, malformed, or mismatched identities remain unprivileged", async () => {
+  for (const result of [
+    { ok: false },
+    { ok: true, json: async () => ({ id: "another-user", role: "admin" }) },
+    { ok: true, json: async () => ({ id: "user-1", role: "owner" }) },
+    { ok: true, json: async () => ({ id: "user-1" }) }
+  ]) {
+    const page = createAuthPage({ url: "url", anonKey: "key" }, {}, { fetch: async () => result });
+    page.authStateListener("SIGNED_IN", { access_token: "token", user: { id: "user-1" } });
+    await page.runTimers();
+    assert.equal(page.window.AII_AUTH.role, "visitor");
+    assert.match(page.status.textContent, /לא ניתן לטעון את התפקיד/);
+  }
+});
+
+test("a stale role response cannot restore privileges after sign-out", async () => {
+  let resolveResponse;
+  const page = createAuthPage({ url: "url", anonKey: "key" }, {}, {
+    fetch: () => new Promise((resolve) => { resolveResponse = resolve; })
+  });
+  page.authStateListener("SIGNED_IN", { access_token: "token", user: { id: "user-1" } });
+  await page.runTimers();
+  page.authStateListener("SIGNED_OUT", null);
+  resolveResponse({ ok: true, json: async () => ({ id: "user-1", role: "admin" }) });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(page.window.AII_AUTH.isAuthenticated, false);
+  assert.equal(page.window.AII_AUTH.role, "visitor");
+});
+
+test("the latest session wins when responses arrive out of order", async () => {
+  const pending = [];
+  const page = createAuthPage({ url: "url", anonKey: "key" }, {}, {
+    fetch: () => new Promise((resolve) => pending.push(resolve))
+  });
+  page.authStateListener("SIGNED_IN", { access_token: "first", user: { id: "first" } });
+  await page.runTimers();
+  page.authStateListener("SIGNED_IN", { access_token: "second", user: { id: "second" } });
+  await page.runTimers();
+  pending[1]({ ok: true, json: async () => ({ id: "second", role: "guest" }) });
+  await new Promise((resolve) => setImmediate(resolve));
+  pending[0]({ ok: true, json: async () => ({ id: "first", role: "admin" }) });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(page.window.AII_AUTH.userId, "second");
+  assert.equal(page.window.AII_AUTH.role, "guest");
+});
+
+test("layout renders role changes and preserves a session received before layout initialization", async () => {
+  const listeners = {};
+  const elements = {
+    "desktop-nav": { innerHTML: "" }, "mobile-nav": { innerHTML: "" },
+    "active-role-badge": { textContent: "" }, "role-switcher": { value: "", addEventListener() {} }
+  };
+  const roleBar = { hidden: false };
+  const nav = {
+    roles: {
+      visitor: { label: "Visitor", nav: [{ route: "home", label: "Home" }] },
+      admin: { label: "Admin", nav: [{ route: "admin", label: "Admin page" }] }
+    },
+    routes: { home: { title: "Home", roles: ["visitor", "admin"] }, admin: { title: "Admin", roles: ["admin"] } }
+  };
+  const document = {
+    addEventListener(name, callback) { listeners[name] = callback; },
+    getElementById(id) { return elements[id] || null; },
+    querySelector(selector) { return selector === ".role-bar" ? roleBar : null; },
+    dispatchEvent(event) { if (listeners[event.type]) listeners[event.type](event); }
+  };
+  const window = {
+    AII_AUTH: { source: "supabase", isAuthenticated: true, role: "admin" },
+    location: new URL("https://app.example/#home"), addEventListener() {}, history: {}
+  };
+  vm.runInNewContext(layoutScript, {
+    window, document, URL,
+    sessionStorage: { getItem() { return "visitor"; }, setItem() {} },
+    fetch: async () => ({ ok: true, json: async () => nav }),
+    CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } }
+  });
+  await listeners.DOMContentLoaded();
+  assert.equal(window.AII_AUTH.role, "admin");
+  assert.match(elements["desktop-nav"].innerHTML, /Admin page/);
+  assert.match(elements["mobile-nav"].innerHTML, /Admin page/);
+  assert.equal(roleBar.hidden, true);
+  document.dispatchEvent({ type: "aii:auth-changed", detail: { source: "supabase", isAuthenticated: false } });
+  assert.match(elements["desktop-nav"].innerHTML, /Home/);
+  assert.equal(elements["active-role-badge"].textContent, "Visitor");
+  assert.equal(roleBar.hidden, false);
 });
