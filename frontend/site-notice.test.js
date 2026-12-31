@@ -16,6 +16,7 @@ global.document = {
 require("./localities.js");
 require("./locality-picker.js");
 require("./host-form.js");
+require("./api.js");
 require("./host-data.js");
 require("./site-notice.js");
 const { refresh } = window.AII_NOTICE;

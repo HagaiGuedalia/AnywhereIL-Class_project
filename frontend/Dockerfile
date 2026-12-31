@@ -20,6 +20,7 @@ COPY host-apply.js /usr/share/nginx/html/host-apply.js
 COPY admin-hosts.js /usr/share/nginx/html/admin-hosts.js
 COPY host-profile.js /usr/share/nginx/html/host-profile.js
 COPY auth.js /usr/share/nginx/html/auth.js
+COPY api.js /usr/share/nginx/html/api.js
 COPY layout.js /usr/share/nginx/html/layout.js
 COPY --from=auth-sdk /app/node_modules/@supabase/supabase-js/dist/umd/supabase.js /usr/share/nginx/html/supabase-client.js
 COPY navigation.json /usr/share/nginx/html/navigation.json
