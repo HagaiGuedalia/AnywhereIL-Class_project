@@ -19,6 +19,9 @@ require("./host-form.js");
 require("./host-data.js");
 require("./site-notice.js");
 const { refresh } = window.AII_NOTICE;
+const stored = {};
+global.localStorage = { getItem: (key) => stored[key] ?? null, setItem: (key, value) => { stored[key] = String(value); } };
+const dismiss = () => listeners.click({ target: { closest: (selector) => (selector === "[data-dismiss]" ? {} : null) } });
 
 // Signs in with a role and answers every request with the given reply.
 function signIn(t, role, reply) {
@@ -84,6 +87,58 @@ test("a late answer for the admin is not shown after switching to another user",
   await refresh();
   answer({ status: 200, body: { count: 3 } });
   await first;
+  assert.equal(place.hidden, true);
+});
+
+for (const role of ["applicant", "host"]) {
+  test(`an approved family is told, with a link to its profile: ${role}`, async (t) => {
+    const calls = signIn(t, role, { status: 200, body: { application_status: "approved" } });
+    await refresh();
+    assert.deepEqual(calls, [["GET", "/host-applications/mine"]]);
+    assert.equal(place.hidden, false);
+    assert.match(place.innerHTML, /הבקשה שלכם לארח אושרה/);
+    assert.match(place.innerHTML, /href="#host-profile"/);
+  });
+}
+
+test("a rejected family is told, with a way to contact the team", async (t) => {
+  signIn(t, "applicant", { status: 200, body: { application_status: "rejected" } });
+  await refresh();
+  assert.match(place.innerHTML, /הבקשה שלכם לארח לא אושרה/);
+  assert.match(place.innerHTML, /href="#support"/);
+});
+
+test("without a decision there is no notice", async (t) => {
+  for (const application_status of ["pending", "suspended", null]) {
+    signIn(t, "applicant", { status: 200, body: { application_status } });
+    await refresh();
+    assert.equal(place.hidden, true, String(application_status));
+  }
+});
+
+test("a decision that was read is not shown again, but another user still sees theirs", async (t) => {
+  const approved = { status: 200, body: { application_status: "approved" } };
+  signIn(t, "host", approved);
+  await refresh();
+  assert.match(place.innerHTML, /<button type="button"[^>]*data-dismiss/);
+  dismiss();
+  assert.equal(place.hidden, true);
+  await refresh();
+  assert.equal(place.hidden, true);
+  signIn(t, "applicant", approved);
+  await refresh();
+  assert.equal(place.hidden, false);
+});
+
+test("a browser that blocks storage still shows and closes the decision", async (t) => {
+  const original = global.localStorage;
+  t.after(() => { global.localStorage = original; });
+  const blocked = () => { throw new Error("blocked"); };
+  global.localStorage = { getItem: blocked, setItem: blocked };
+  signIn(t, "applicant", { status: 200, body: { application_status: "rejected" } });
+  await refresh();
+  assert.equal(place.hidden, false);
+  dismiss();
   assert.equal(place.hidden, true);
 });
 
