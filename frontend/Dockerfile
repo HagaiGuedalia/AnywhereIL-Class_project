@@ -9,6 +9,7 @@ COPY locality-picker.js /usr/share/nginx/html/locality-picker.js
 COPY hosting-request.js /usr/share/nginx/html/hosting-request.js
 COPY host-form.js /usr/share/nginx/html/host-form.js
 COPY host-data.js /usr/share/nginx/html/host-data.js
+COPY site-notice.js /usr/share/nginx/html/site-notice.js
 COPY host-apply.js /usr/share/nginx/html/host-apply.js
 COPY admin-hosts.js /usr/share/nginx/html/admin-hosts.js
 COPY host-profile.js /usr/share/nginx/html/host-profile.js

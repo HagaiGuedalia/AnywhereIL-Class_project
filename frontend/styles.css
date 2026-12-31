@@ -939,6 +939,17 @@ textarea:focus-visible {
 }
 
 /* Host lists for admins (#240) */
+.site-notice {
+  padding: 12px 20px;
+  text-align: center;
+  background: #fff7e6;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.site-notice[hidden] {
+  display: none;
+}
+
 .host-item {
   padding: 16px 0;
   border-top: 1px solid var(--border-subtle);

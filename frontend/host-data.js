@@ -55,6 +55,10 @@
     return (await request("GET", "/host-applications")).applications;
   }
 
+  async function countApplications() {
+    return (await request("GET", "/host-applications/pending-count")).count;
+  }
+
   async function decideApplication(id, decision) {
     const action = { approved: "approve", rejected: "reject" }[decision];
     if (!action) throw new Error("Unknown decision");
@@ -102,6 +106,7 @@
     createInvitation: createInvitation,
     listInvitations: listInvitations,
     listApplications: listApplications,
+    countApplications: countApplications,
     decideApplication: decideApplication,
     getMyProfile: getMyProfile,
     saveMyProfile: saveMyProfile,

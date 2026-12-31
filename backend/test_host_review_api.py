@@ -49,6 +49,13 @@ class HostReviewApiTests(unittest.TestCase):
         self.assertEqual([item["id"] for item in response.json()["applications"]], [FIRST, SECOND])
         self.assertEqual(response.json()["applications"][0], {**DETAILS, "id": FIRST, "application_status": "pending"})
 
+    def test_admin_is_told_how_many_applications_wait_without_their_details(self):
+        response = self.call("GET", "/pending-count")
+        self.assertEqual((response.status_code, response.json()), (200, {"count": 2}))
+        self.call("POST", f"/{FIRST}/approve")
+        self.call("POST", f"/{SECOND}/reject")
+        self.assertEqual(self.call("GET", "/pending-count").json(), {"count": 0})
+
     def test_approval_uses_the_database_function_that_makes_the_family_a_host(self):
         response = self.call("POST", f"/{FIRST}/approve")
         self.assertEqual((response.status_code, response.json()), (200, {"id": FIRST, "application_status": "approved"}))
@@ -73,14 +80,14 @@ class HostReviewApiTests(unittest.TestCase):
 
     def test_only_an_admin_can_review(self):
         for role, expected in ((None, 401), ("applicant", 403), ("guest", 403), ("host", 403)):
-            for method, path in (("GET", ""), ("POST", f"/{FIRST}/approve"), ("POST", f"/{FIRST}/reject")):
+            for method, path in (("GET", ""), ("GET", "/pending-count"), ("POST", f"/{FIRST}/approve"), ("POST", f"/{FIRST}/reject")):
                 with self.subTest(role=role, path=path):
                     self.assertEqual(self.call(method, path, role).status_code, expected)
         self.assertEqual(self.status_of(FIRST), "pending")
 
     def test_database_errors_do_not_leak_details(self):
         self.use_database(FakeHosts(row(FIRST), error=RuntimeError("secret-connection")))
-        for method, path in (("GET", ""), ("POST", f"/{FIRST}/approve"), ("POST", f"/{FIRST}/reject")):
+        for method, path in (("GET", ""), ("GET", "/pending-count"), ("POST", f"/{FIRST}/approve"), ("POST", f"/{FIRST}/reject")):
             with self.subTest(path=path):
                 response = self.call(method, path)
                 self.assertEqual(response.status_code, 500)

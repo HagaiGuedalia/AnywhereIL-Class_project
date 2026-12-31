@@ -1,4 +1,4 @@
-"""Submit and review applications to become hosts (AB#271, AB#273)."""
+"""Submit and review applications to become hosts (AB#271, AB#272, AB#273)."""
 
 from typing import Callable
 from uuid import UUID
@@ -57,6 +57,19 @@ def create_host_applications_router(get_supabase_dep: Callable) -> APIRouter:
         except Exception:
             raise HTTPException(status_code=500, detail="Database read failed") from None
         return {"applications": [host_details(row) for row in rows]}
+
+    @router.get("/host-applications/pending-count")
+    def count_pending_applications(
+        admin: CurrentUser = Depends(require_role("admin")),
+        supabase=Depends(get_supabase_dep),
+    ):
+        try:
+            # Only the number is read, because the notice shows no family details.
+            query = supabase.table("host_profiles").select("user_id", count="exact", head=True)
+            count = query.eq("application_status", "pending").execute().count
+        except Exception:
+            raise HTTPException(status_code=500, detail="Database read failed") from None
+        return {"count": count}
 
     @router.post("/host-applications/{user_id}/approve")
     def approve_application(

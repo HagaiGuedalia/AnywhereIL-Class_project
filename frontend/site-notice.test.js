@@ -1,0 +1,101 @@
+"use strict";
+
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+// A minimal page: the notice place and the events the layout sends.
+const place = { innerHTML: "", hidden: true };
+const listeners = {};
+global.window = { addEventListener: (name, handler) => { listeners[name] = handler; } };
+global.document = {
+  getElementById: (id) => (id === "site-notice" ? place : null),
+  addEventListener: (name, handler) => { listeners[name] = handler; }
+};
+require("./localities.js");
+require("./locality-picker.js");
+require("./host-form.js");
+require("./host-data.js");
+require("./site-notice.js");
+const { refresh } = window.AII_NOTICE;
+
+// Signs in with a role and answers every request with the given reply.
+function signIn(t, role, reply) {
+  const calls = [];
+  const original = global.fetch;
+  t.after(() => { global.fetch = original; delete window.AII_AUTH; });
+  window.AII_AUTH = { role, userId: "dev_" + role, headers: {} };
+  global.fetch = async (url, options) => {
+    calls.push([options.method, url.replace("http://localhost:8000", "")]);
+    const answer = await reply;
+    if (answer instanceof Error) throw answer;
+    return { ok: answer.status < 300, status: answer.status, json: async () => answer.body };
+  };
+  return calls;
+}
+
+test("the admin is told about waiting applications, with a link to them", async (t) => {
+  const calls = signIn(t, "admin", { status: 200, body: { count: 3 } });
+  await refresh();
+  assert.deepEqual(calls, [["GET", "/host-applications/pending-count"]]);
+  assert.equal(place.hidden, false);
+  assert.match(place.innerHTML, /3 בקשות לארח מחכות לבדיקה/);
+  assert.match(place.innerHTML, /href="#admin-hosts"/);
+});
+
+test("one waiting application is described in the singular", async (t) => {
+  signIn(t, "admin", { status: 200, body: { count: 1 } });
+  await refresh();
+  assert.match(place.innerHTML, /בקשה אחת לארח מחכה לבדיקה/);
+});
+
+test("without waiting applications there is no notice", async (t) => {
+  signIn(t, "admin", { status: 200, body: { count: 0 } });
+  await refresh();
+  assert.equal(place.hidden, true);
+  assert.equal(place.innerHTML, "");
+});
+
+test("a failed check hides the notice and does not break the page", async (t) => {
+  for (const reply of [{ status: 503, body: {} }, new TypeError("Failed to fetch")]) {
+    signIn(t, "admin", { status: 200, body: { count: 2 } });
+    await refresh();
+    signIn(t, "admin", reply);
+    await refresh();
+    assert.equal(place.hidden, true);
+  }
+});
+
+test("other visitors do not ask about applications", async (t) => {
+  for (const role of ["visitor", "guest"]) {
+    const calls = signIn(t, role, { status: 200, body: { count: 3 } });
+    await refresh();
+    assert.deepEqual(calls, []);
+    assert.equal(place.hidden, true);
+  }
+});
+
+test("a late answer for the admin is not shown after switching to another user", async (t) => {
+  let answer;
+  signIn(t, "admin", new Promise((resolve) => { answer = resolve; }));
+  const first = refresh();
+  signIn(t, "guest", { status: 200, body: {} });
+  await refresh();
+  answer({ status: 200, body: { count: 3 } });
+  await first;
+  assert.equal(place.hidden, true);
+});
+
+test("the notice is updated after sign-in, on every screen and after a decision", () => {
+  assert.equal(listeners["aii:auth-changed"], refresh);
+  assert.equal(listeners.hashchange, refresh);
+  assert.match(fs.readFileSync(path.join(__dirname, "admin-hosts.js"), "utf8"), /AII_NOTICE\.refresh\(\)/);
+});
+
+test("the page has a place for the notice that is read aloud, and loads the script", () => {
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  assert.match(html, /<div id="site-notice" class="site-notice" role="status" hidden><\/div>/);
+  assert.match(html, /src="\.\/site-notice\.js"/);
+  assert.match(fs.readFileSync(path.join(__dirname, "styles.css"), "utf8"), /\.site-notice\[hidden\]/);
+});
