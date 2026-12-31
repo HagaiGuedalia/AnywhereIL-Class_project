@@ -1,4 +1,4 @@
-// Admin screen for host applications (AB#274) and hosts (AB#279).
+// Admin screen for host applications (AB#274), hosts (AB#279) and invitations (AB#281).
 (function () {
   "use strict";
 
@@ -192,15 +192,88 @@
     return load;
   }
 
+  const INVITATION_LABELS = { valid: "ממתינה לשימוש", used: "נוצלה", expired: "פג תוקף" };
+
+  function formatDate(value) {
+    return new Date(value).toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem" });
+  }
+
+  function invitationLink(token, location) {
+    return location.origin + location.pathname + "#host-apply?invite=" + encodeURIComponent(token);
+  }
+
+  function renderInvitations(invitations) {
+    if (!invitations.length) return "<p>עוד לא נוצרו הזמנות.</p>";
+    return invitations
+      .map(function (item) {
+        const rows = [["נוצרה", formatDate(item.created_at)], ["בתוקף עד", formatDate(item.expires_at)]];
+        if (item.used_at) rows.push(["נוצלה ב", formatDate(item.used_at)]);
+        if (item.used_by) rows.push(["משפחה", escapeHtml(item.used_by)]);
+        return (
+          '<article class="host-item"><span class="story-pill">' + INVITATION_LABELS[item.status] + '</span><dl class="host-details">' +
+          rows.map((row) => "<div><dt>" + row[0] + "</dt><dd>" + row[1] + "</dd></div>").join("") + "</dl></article>"
+        );
+      })
+      .join("");
+  }
+
+  function mountInvitations(section) {
+    section.innerHTML =
+      "<h2>הזמנות לארח</h2><p>כל קישור מתאים למשפחה אחת. אחרי ההרשמה הבקשה מחכה לאישור שלך.</p>" +
+      '<button type="button" class="btn btn-navy" data-create>יצירת קישור הזמנה</button>' +
+      '<p role="status" class="form-status"></p><div class="form-row" hidden>' +
+      '<label for="invitation-link">קישור ההזמנה</label><input id="invitation-link" type="text" dir="ltr" readonly />' +
+      '<button type="button" class="btn btn-secondary" data-copy>העתקה</button></div><div class="host-list"></div>';
+    const status = section.querySelector('[role="status"]');
+    const created = section.querySelector(".form-row");
+    const link = section.querySelector("#invitation-link");
+    const list = section.querySelector(".host-list");
+
+    async function load() {
+      try {
+        list.innerHTML = renderInvitations(await window.AII_HOST_DATA.listInvitations());
+      } catch (_) {
+        list.innerHTML = "<p>לא ניתן לטעון את ההזמנות.</p>";
+      }
+    }
+
+    section.querySelector("[data-create]").addEventListener("click", async function (event) {
+      const button = event.target;
+      button.disabled = true;
+      try {
+        const invitation = await window.AII_HOST_DATA.createInvitation();
+        link.value = invitationLink(invitation.token, window.location);
+        created.hidden = false;
+        status.textContent = "הקישור מוכן ומוצג רק עכשיו. כדאי להעתיק אותו. הוא בתוקף עד " + formatDate(invitation.expires_at) + ".";
+        link.select();
+        await load();
+      } catch (_) {
+        status.textContent = "הקישור לא נוצר. אפשר לנסות שוב.";
+      }
+      button.disabled = false;
+    });
+    section.querySelector("[data-copy]").addEventListener("click", async function () {
+      link.select();
+      try {
+        await navigator.clipboard.writeText(link.value);
+        status.textContent = "הקישור הועתק.";
+      } catch (_) {
+        status.textContent = "ההעתקה לא הצליחה. הקישור מסומן, אפשר להעתיק אותו ידנית.";
+      }
+    });
+    load();
+  }
+
   function mountAdminHosts(root) {
     root.innerHTML =
       "<h1>אישור וניהול מארחים</h1>" + '<section class="card" id="host-applications"></section>' +
-      '<section class="card" id="host-manager"></section>';
+      '<section class="card" id="host-invitations"></section><section class="card" id="host-manager"></section>';
+    mountInvitations(root.querySelector("#host-invitations"));
     const refreshHosts = mountHostManager(root.querySelector("#host-manager"), () => refreshApplications());
     const refreshApplications = mountApplications(root.querySelector("#host-applications"), refreshHosts);
   }
 
-  window.AII_ADMIN_HOSTS = { renderApplications: renderApplications, renderHosts: renderHosts };
+  window.AII_ADMIN_HOSTS = { renderApplications: renderApplications, renderHosts: renderHosts, renderInvitations: renderInvitations, invitationLink: invitationLink };
   window.AII_SCREENS = window.AII_SCREENS || {};
   window.AII_SCREENS["admin-hosts"] = mountAdminHosts;
 })();
