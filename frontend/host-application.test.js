@@ -144,15 +144,6 @@ test("values are escaped before they are shown", () => {
   assert.doesNotMatch(html, /<img|<script>/);
 });
 
-test("a demo application waits for approval and keeps no link to the form", async () => {
-  const typed = { ...VALID };
-  const saved = await window.AII_HOST_DATA.submitApplication(typed);
-  assert.equal(saved.application_status, "pending");
-  assert.equal(saved.full_name, VALID.full_name);
-  typed.full_name = "אחר";
-  assert.equal(saved.full_name, VALID.full_name);
-});
-
 // Opens the real screen with a minimal page and submits it once.
 async function submitScreen(t, reply, typed = VALID) {
   const element = () => ({ textContent: "", hidden: true, setAttribute() {}, removeAttribute() {}, focus() {} });

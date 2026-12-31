@@ -20,34 +20,44 @@ const APPLICATION = {
   kashrut_level: "mehadrin", sleeping: false, about_family: "שמחים לארח"
 };
 
-test("only applications that wait for a decision are listed", async () => {
-  const before = await data.listApplications();
-  assert.ok(before.length > 0, "demo applications exist");
-  assert.ok(before.every((item) => item.application_status === "pending"));
-  const saved = await data.submitApplication(APPLICATION);
-  assert.ok((await data.listApplications()).some((item) => item.id === saved.id));
+// Answers every request with the given reply and records what was sent.
+function mockServer(t, reply) {
+  const calls = [];
+  const original = global.fetch;
+  t.after(() => { global.fetch = original; delete window.AII_AUTH; });
+  window.AII_AUTH = { headers: { "X-Dev-Role": "admin", "X-Dev-User-Id": "dev_admin" } };
+  global.fetch = async (url, options) => {
+    calls.push([options.method, url, options.headers["X-Dev-User-Id"]]);
+    return { ok: reply.status < 300, status: reply.status, json: async () => reply.body };
+  };
+  return calls;
+}
+
+test("the waiting applications are read from the server", async (t) => {
+  const applications = [{ ...APPLICATION, id: "a", application_status: "pending" }];
+  const calls = mockServer(t, { status: 200, body: { applications } });
+  assert.deepEqual(await data.listApplications(), applications);
+  assert.deepEqual(calls, [["GET", "http://localhost:8000/host-applications", "dev_admin"]]);
 });
 
-test("changing a listed application does not change the saved one", async () => {
-  const [first] = await data.listApplications();
-  const name = first.full_name;
-  first.full_name = "אחר";
-  assert.equal((await data.listApplications())[0].full_name, name);
-});
-
-for (const decision of ["approved", "rejected"]) {
-  test(`${decision} application leaves the list and cannot be decided again`, async () => {
-    const { id } = await data.submitApplication(APPLICATION);
-    assert.equal((await data.decideApplication(id, decision)).application_status, decision);
-    assert.ok(!(await data.listApplications()).some((item) => item.id === id));
-    await assert.rejects(() => data.decideApplication(id, "approved"));
+for (const [decision, action] of [["approved", "approve"], ["rejected", "reject"]]) {
+  test(`${decision} is sent for the chosen application`, async (t) => {
+    const calls = mockServer(t, { status: 200, body: { id: "a", application_status: decision } });
+    await data.decideApplication("a", decision);
+    assert.deepEqual(calls, [["POST", `http://localhost:8000/host-applications/a/${action}`, "dev_admin"]]);
   });
 }
 
-test("an unknown decision or application is refused", async () => {
-  const { id } = await data.submitApplication(APPLICATION);
-  await assert.rejects(() => data.decideApplication(id, "suspended"));
-  await assert.rejects(() => data.decideApplication("missing", "approved"));
+test("an unknown decision is not sent", async (t) => {
+  const calls = mockServer(t, { status: 200, body: {} });
+  await assert.rejects(() => data.decideApplication("a", "suspended"));
+  assert.deepEqual(calls, []);
+});
+
+test("a refused read or decision is an error", async (t) => {
+  mockServer(t, { status: 409, body: { detail: "Host transition rejected" } });
+  await assert.rejects(() => data.listApplications());
+  await assert.rejects(() => data.decideApplication("a", "approved"));
 });
 
 test("the admin sees all the family details in Hebrew and both actions", () => {
@@ -66,13 +76,6 @@ test("details that were left empty are not shown, and a stay without meals says 
   const html = renderApplications([{ ...APPLICATION, ...empty, id: "demo-9" }]);
   assert.doesNotMatch(html, /כתובת|עלינו|undefined|null/);
   assert.match(html, /<dt>סעודות<\/dt><dd>ללא סעודות<\/dd>/);
-});
-
-test("the demo applications pass the form validation", async () => {
-  for (const { id, application_status, ...details } of await data.listApplications()) {
-    assert.deepEqual(window.AII_HOST_FORM.validate(details), {}, id);
-    assert.deepEqual(Object.keys(details).sort(), Object.keys(APPLICATION).sort(), id);
-  }
 });
 
 test("an empty list says so", () => {
