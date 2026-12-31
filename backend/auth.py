@@ -1,4 +1,4 @@
-"""Sprint 1 identity adapter. Never connect synthetic users to Supabase."""
+"""Verified Supabase identities and isolated development identities."""
 import os
 from dataclasses import dataclass
 from ipaddress import ip_address
@@ -6,7 +6,11 @@ from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
+import httpx
 from fastapi import Depends, HTTPException, Request
+from postgrest.exceptions import APIError
+from supabase import create_client
+from supabase_auth.errors import AuthApiError, AuthError
 
 Role = Literal["guest", "host", "admin"]
 
@@ -49,16 +53,52 @@ def _isolated(request: Request) -> bool:
 
 
 def get_current_user(request: Request) -> CurrentUser:
-    """Replace this resolver with verified Supabase JWT identity in Sprint 2."""
     denied = HTTPException(status_code=401, detail="Authentication required")
-    if not _isolated(request) or "authorization" in request.headers:
+    if dev_requested():
+        if not _isolated(request) or "authorization" in request.headers:
+            raise denied
+        ids = request.headers.getlist("x-dev-user-id")
+        roles = request.headers.getlist("x-dev-role")
+        user = USERS.get(ids[0]) if len(ids) == 1 else None
+        if user is None or roles != [user.role or "applicant"]:
+            raise denied
+        return user
+
+    if "x-dev-user-id" in request.headers or "x-dev-role" in request.headers:
         raise denied
-    ids = request.headers.getlist("x-dev-user-id")
-    roles = request.headers.getlist("x-dev-role")
-    user = USERS.get(ids[0]) if len(ids) == 1 else None
-    if user is None or roles != [user.role or "applicant"]:
+    values = request.headers.getlist("authorization")
+    parts = values[0].split() if len(values) == 1 else []
+    if len(parts) != 2 or parts[0].lower() != "bearer":
         raise denied
-    return user
+
+    url, key = os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_KEY")
+    if os.getenv("VERIFIED_AUTH_ENABLED", "").strip().lower() != "true" or not url or not key:
+        raise HTTPException(503, "Authentication unavailable")
+    try:
+        db = create_client(url, key)
+        response = db.auth.get_user(parts[1])
+    except AuthApiError as exc:
+        if exc.status in (400, 401, 403, 422):
+            raise denied from None
+        raise HTTPException(503, "Authentication unavailable") from None
+    except (AuthError, httpx.HTTPError, ValueError):
+        raise HTTPException(503, "Authentication unavailable") from None
+    try:
+        user_id = UUID(str(response.user.id))
+    except (AttributeError, TypeError, ValueError):
+        raise denied from None
+    try:
+        roles = db.table("user_roles").select("role").eq("user_id", str(user_id)).execute().data
+    except (APIError, httpx.HTTPError):
+        raise HTTPException(503, "Authorization unavailable") from None
+    if roles == []:
+        return CurrentUser(user_id, None)
+    if not isinstance(roles, list) or len(roles) != 1 or not isinstance(roles[0], dict):
+        raise HTTPException(503, "Authorization unavailable")
+    role = roles[0].get("role")
+    if role not in ("guest", "host", "admin"):
+        raise HTTPException(503, "Authorization unavailable")
+    return CurrentUser(user_id, role)
 
 
 def require_role(role: Role):

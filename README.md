@@ -28,14 +28,17 @@ Keep settings in the ignored root `.env`. Use the [template](.env.example) as a 
 | Variable | Purpose |
 | --- | --- |
 | SUPABASE_URL | Project URL for authorized database checks |
-| SUPABASE_KEY | Server-only Supabase secret for the same project |
+| SUPABASE_KEY | Server-only Supabase service-role key for the same project; required for backend role lookups |
 | APP_ENV | Defaults to production-safe settings. Use local only in an isolated development environment. |
 | DEV_AUTH_MODE | Keep false for normal startup. Local identity testing requires explicit local configuration and empty Supabase settings. |
+| VERIFIED_AUTH_ENABLED | Defaults to false. Enable verified application identities only after the endpoint permissions audit and isolated provider validation. |
 | HOST_ADMIN_API_ENABLED | Defaults to false. Opt-in host administration requires verified Supabase Auth and a server-only service-role key; see the backend guide. |
 
 The database owner manages schema changes. See [database documentation](database/README.md) and the [infrastructure check table](database/infra_checks.sql). Do not apply migrations to a shared project during setup.
 
 For an isolated persistent development database and synthetic identities, see [the local preview instructions](backend/DEVELOPMENT.md#persistent-isolated-preview). It is separate from the shared Supabase project and the standard Compose stack.
+
+Protected application endpoints verify bearer access tokens with Supabase Auth and load the current database role; see [the identity contract](backend/DEVELOPMENT.md#supabase-identity). Frontend sign-in and live provider validation are separate work.
 
 Without database settings the `/checks` endpoints are unavailable. For an approved database, configure both Supabase values and run `docker compose up -d --force-recreate backend`. On the home page, refresh the latest 20 records with **רענן רשומות** or select **ספור רשומות** to count all rows. Use only synthetic data for authorized writes. For PostgreSQL error 42501, ask the owner to verify grants while keeping RLS enabled.
 
