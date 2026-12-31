@@ -1,5 +1,5 @@
 insert into host_profiles(user_id,full_name,phone,city,capacity,allowed_meals,kashrut_level)
-values (:host,'dev_host','0500000001','Haifa',4,'{friday_dinner}','kosher');
+values (:host,'dev_host','0500000001','חיפה',4,'{friday_dinner}','kosher');
 insert into host_invitations(token_hash,created_by,created_at,expires_at)
 values (decode(repeat('00',32),'hex'),:admin,now()-interval '2 days',now()-interval '1 day');
 -- fails 23514
@@ -18,7 +18,7 @@ reset role;
 insert into user_roles(user_id,role) values (:host,'host');
 -- fails 23514
 update host_profiles set application_status='approved';
--- fails 23503
+-- fails 42501
 update host_profiles set application_status='approved', approved_by=:guest;
 -- fails 23514
 update host_profiles set allowed_meals='{friday_dinner,friday_dinner}';

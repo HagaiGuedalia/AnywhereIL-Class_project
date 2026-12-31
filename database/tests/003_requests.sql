@@ -1,5 +1,5 @@
 insert into requests(id,guest_id,hosting_date,cities,guests_count,meals,kashrut_level)
-values (:req,:guest,current_date,'{Haifa}',2,'{friday_dinner}','kosher');
+values (:req,:guest,current_date,'{חיפה}',2,'{friday_dinner}','kosher');
 insert into hidden_requests values (:host,:req);
 -- fails 23514
 update requests set status='completed';
@@ -18,7 +18,7 @@ update requests set meals='{friday_dinner,saturday_lunch,friday_dinner}';
 -- fails 23514
 update requests set meals='{NULL}';
 -- next
-update requests set meals='{friday_dinner}', sleeping=false, cities='{Haifa,Acre}';
+update requests set meals='{friday_dinner}', sleeping=false, cities='{חיפה,עכו}';
 -- fails 23505
 insert into requests(request_group_id,guest_id,hosting_date,cities,guests_count,meals)
-select request_group_id,guest_id,hosting_date,'{Acre}',1,meals from requests;
+select request_group_id,guest_id,hosting_date,'{עכו}',1,meals from requests;

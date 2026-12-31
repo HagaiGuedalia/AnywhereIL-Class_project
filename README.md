@@ -31,8 +31,11 @@ Keep settings in the ignored root `.env`. Use the [template](.env.example) as a 
 | SUPABASE_KEY | Server-only Supabase secret for the same project |
 | APP_ENV | Defaults to production-safe settings. Use local only in an isolated development environment. |
 | DEV_AUTH_MODE | Keep false for normal startup. Local identity testing requires explicit local configuration and empty Supabase settings. |
+| HOST_ADMIN_API_ENABLED | Defaults to false. Opt-in host administration requires verified Supabase Auth and a server-only service-role key; see the backend guide. |
 
 The database owner manages schema changes. See [database documentation](database/README.md) and the [infrastructure check table](database/infra_checks.sql). Do not apply migrations to a shared project during setup.
+
+For an isolated persistent development database and synthetic identities, see [the local preview instructions](backend/DEVELOPMENT.md#persistent-isolated-preview). It is separate from the shared Supabase project and the standard Compose stack.
 
 Without database settings the `/checks` endpoints are unavailable. For an approved database, configure both Supabase values and run `docker compose up -d --force-recreate backend`. On the home page, refresh the latest 20 records with **רענן רשומות** or select **ספור רשומות** to count all rows. Use only synthetic data for authorized writes. For PostgreSQL error 42501, ask the owner to verify grants while keeping RLS enabled.
 

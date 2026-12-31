@@ -249,6 +249,8 @@ def create_requests_router(get_supabase_dep: Callable) -> APIRouter:
         user: CurrentUser = Depends(get_current_user),
         supabase=Depends(get_supabase_dep),
     ):
+        if user.role not in ("guest", "host"):
+            raise HTTPException(status_code=403, detail="Permission denied")
         try:
             query = (
                 supabase.table("requests")

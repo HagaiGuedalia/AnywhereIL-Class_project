@@ -2,14 +2,14 @@
 update requests set host_id=:host,status='accepted';
 -- next
 insert into matches(request_id,host_id) values (:req,:host);
-update requests set cities='{Acre}';
+update requests set cities='{עכו}';
 -- fails 23514
 update requests set host_id=:host,status='accepted';
 -- next
-update requests set cities='{Haifa,Acre}';
+update requests set cities='{חיפה,עכו}';
 update requests set host_id=:host,status='accepted' where status='open';
 select 1/count(*) from requests where status='accepted';
-select 1/(1-count(*)) from requests where status='open' and 'Acre'=any(cities);
+select 1/(1-count(*)) from requests where status='open' and 'עכו'=any(cities);
 -- fails 23514
 insert into feedback values (:req,:guest,5);
 -- next

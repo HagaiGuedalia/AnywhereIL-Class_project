@@ -1,0 +1,59 @@
+# Dedicated project. Never load shared credentials or attach a shared network.
+name: anywhereil-preview
+services:
+  db:
+    image: supabase/postgres:17.6.1.136
+    network_mode: none
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        chown 1000:65534 /private-rest
+        chmod 2750 /private-rest
+        export POSTGRES_PASSWORD="$$(cat /proc/sys/kernel/random/uuid)"
+        exec docker-entrypoint.sh postgres -D /etc/postgresql
+    volumes:
+      - data:/var/lib/postgresql/data
+      - socket:/private-rest
+      - ../:/project-db:ro
+      - ./install.sql:/docker-entrypoint-initdb.d/zz-preview.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "psql -h 127.0.0.1 -U supabase_admin -d postgres -Atc 'select ready from preview.installation' | grep -qx t"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  rest:
+    image: postgrest/postgrest:v14.12
+    network_mode: service:db
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - socket:/private-rest
+    environment:
+      PGRST_DB_URI: postgresql://authenticator@127.0.0.1:5432/postgres
+      PGRST_DB_ANON_ROLE: service_role
+      PGRST_SERVER_UNIX_SOCKET: /private-rest/api.sock
+      PGRST_SERVER_UNIX_SOCKET_MODE: "660"
+      PGRST_LOG_LEVEL: error
+  api:
+    build: ../../backend
+    ports:
+      - "127.0.0.1:${AII_PREVIEW_PORT:-18279}:8000"
+    environment:
+      APP_ENV: local
+      DEV_AUTH_MODE: "true"
+    volumes:
+      - socket:/private-rest:ro
+      - ./preview.py:/app/preview.py:ro
+      - ./verify.py:/app/verify.py:ro
+    command: ["uvicorn", "preview:app", "--host", "0.0.0.0", "--no-access-log"]
+    depends_on:
+      - rest
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; assert httpx.get('http://127.0.0.1:8000/local/hosts', headers={'X-Dev-Role':'admin', 'X-Dev-User-Id':'dev_admin'}).is_success"]
+      interval: 4s
+      timeout: 4s
+      retries: 25
+volumes:
+  data:
+  socket:

@@ -6,6 +6,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 import main
+from localities import LOCALITIES
 
 LOCAL_PREVIEW = {"APP_ENV": "local", "DEV_AUTH_MODE": "true"}
 
@@ -117,6 +118,11 @@ class HostingRequestApiTests(unittest.TestCase):
             403,
         )
 
+    def test_roleless_applicant_cannot_read_guest_requests(self):
+        response = self.client.get("/requests", headers=dev_headers("applicant"))
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.storage, [])
+
     def test_submit_valid_request_and_sleeping_only_aligned_with_179(self):
         payload = {
             "cities": ["ירושלים"],
@@ -158,6 +164,19 @@ class HostingRequestApiTests(unittest.TestCase):
         self.assertEqual(list_res.status_code, 200)
         self.assertEqual(list_res.json()["count"], 1)
         self.assertEqual(list_res.json()["requests"][0]["sleeping_label"], "נדרש מקום לינה")
+
+    def test_official_city_request_is_accepted_and_matchable(self):
+        self.assertIn("חיפה", LOCALITIES)
+        response = self.client.post(
+            "/requests",
+            json={"cities": ["חיפה"], "hosting_date": self.future_date,
+                  "meals": ["friday_dinner"]},
+            headers=dev_headers("guest"),
+        )
+        self.assertEqual(response.status_code, 201)
+        matched = self.client.get("/requests?city=חיפה", headers=dev_headers("host"))
+        self.assertEqual(matched.status_code, 200)
+        self.assertEqual(matched.json()["count"], 1)
 
     def test_validation_rejects_past_date_empty_needs_invalid_kashrut_and_extra_fields(self):
         past_date = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
