@@ -525,7 +525,9 @@
       };
     }
 
-    const initialHash = getRouteFromHash();
+    // Supabase must consume the OAuth fragment before the router changes it.
+    const isAuthCallback = new URL(window.location.href).searchParams.get("aii_auth_callback") === "1";
+    const initialHash = isAuthCallback ? "home" : getRouteFromHash();
     currentRoute = initialHash === "main-content" ? "home" : initialHash;
     bindGlobalEvents();
     setRole(getStoredRole());

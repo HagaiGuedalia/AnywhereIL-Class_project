@@ -2,6 +2,35 @@
   "use strict";
 
   let client = null;
+  const RETURN_ROUTE_KEY = "aii_auth_return_route";
+  const CALLBACK_PARAM = "aii_auth_callback";
+
+  function safeRoute(route) {
+    return typeof route === "string" && /^#\/?[a-z0-9-]+(?:\?[^#\x00-\x1f\x7f]*)?$/i.test(route)
+      ? route
+      : "#home";
+  }
+
+  function finishCallback(event, session) {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get(CALLBACK_PARAM) !== "1") return;
+    if (event !== "SIGNED_IN" && event !== "INITIAL_SESSION") return;
+
+    let route = "#home";
+    try {
+      route = safeRoute(window.sessionStorage.getItem(RETURN_ROUTE_KEY));
+      window.sessionStorage.removeItem(RETURN_ROUTE_KEY);
+    } catch (_) {
+      setStatus("לא ניתן לשחזר את הדף הקודם. בדקו את הגדרות האחסון בדפדפן.");
+    }
+
+    url.searchParams.delete(CALLBACK_PARAM);
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    window.location.hash = session && session.user ? route : "#home";
+    if (!session || !session.user) {
+      setStatus("ההתחברות לא הושלמה. נסו שוב.");
+    }
+  }
 
   function setStatus(message) {
     const status = document.getElementById("auth-status");
@@ -59,8 +88,9 @@
 
     try {
       client = window.supabase.createClient(config.url, config.anonKey);
-      client.auth.onAuthStateChange(function (_event, session) {
+      client.auth.onAuthStateChange(function (event, session) {
         updateAuthState(session);
+        finishCallback(event, session);
       });
     } catch (_) {
       setStatus("לא ניתן לאתחל התחברות כרגע. נסו לרענן את הדף.");
@@ -77,8 +107,20 @@
           if (result.error) throw result.error;
           setStatus("יצאת מהחשבון.");
         } else {
-          const result = await client.auth.signInWithOAuth({ provider: "google" });
-          if (result.error) throw result.error;
+          const callback = new URL(window.location.href);
+          callback.hash = "";
+          callback.searchParams.set(CALLBACK_PARAM, "1");
+          window.sessionStorage.setItem(RETURN_ROUTE_KEY, safeRoute(window.location.hash || "#home"));
+          try {
+            const result = await client.auth.signInWithOAuth({
+              provider: "google",
+              options: { redirectTo: callback.href }
+            });
+            if (result.error) throw result.error;
+          } catch (error) {
+            window.sessionStorage.removeItem(RETURN_ROUTE_KEY);
+            throw error;
+          }
           setStatus("מעבירים להתחברות של Google…");
         }
       } catch (_) {
