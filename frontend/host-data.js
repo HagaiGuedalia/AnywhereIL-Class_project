@@ -1,19 +1,10 @@
-// Demo data for the host screens. Kept in memory only, until the API (AB#273, AB#276, AB#278) replaces it.
+// Data for the host screens. Applications use the API (AB#271, AB#273).
+// Hosts and profiles are demo data in memory, until AB#276 and AB#278 replace them.
 (function () {
   "use strict";
 
+  const API_BASE = "http://localhost:8000";
   const hosts = [
-    {
-      id: "demo-1", application_status: "pending", full_name: "משפחת הדגמה א", phone: "0500000001", city: "בית שמש",
-      neighborhood: "שיינפלד", address: "רחוב הדוגמה 1", capacity: 3,
-      allowed_meals: ["friday_dinner", "saturday_lunch"], kashrut_level: "mehadrin", sleeping: true,
-      about_family: "נשמח לארח סטודנטים ועולים חדשים."
-    },
-    {
-      id: "demo-2", application_status: "pending", full_name: "משפחת הדגמה ב", phone: "0500000002", city: "חיפה",
-      neighborhood: null, address: null, capacity: 1,
-      allowed_meals: ["friday_dinner"], kashrut_level: "kosher", sleeping: false, about_family: null
-    },
     {
       id: "demo-3", user_id: "dev_host", application_status: "approved", full_name: "משפחת הדגמה ג", phone: "0500000003",
       city: "ירושלים", neighborhood: "קטמון", address: "רחוב הדוגמה 3", capacity: 4,
@@ -26,33 +17,36 @@
       allowed_meals: ["saturday_lunch"], kashrut_level: "any", sleeping: false, about_family: null
     }
   ];
-  let nextId = hosts.length + 1;
+  let nextId = 5;
 
   // Copy only form fields, so a form can never change the status or the owner.
   function formDetails(values) {
     return structuredClone(Object.fromEntries(window.AII_HOST_FORM.fieldNames.map((name) => [name, values[name]])));
   }
 
-  // Demo applications for the admin screen. The real form is saved by host-apply.js (AB#271).
-  async function submitApplication(values) {
-    const host = Object.assign(formDetails(values), {
-      id: "demo-" + nextId++,
-      application_status: "pending"
-    });
-    hosts.push(host);
-    return structuredClone(host);
+  // Errors carry the status and any field errors, so a screen can explain them.
+  async function request(method, path, body) {
+    const headers = Object.assign(body ? { "Content-Type": "application/json" } : {}, window.AII_AUTH && window.AII_AUTH.headers);
+    const response = await fetch(API_BASE + path, { method: method, headers: headers, body: body && JSON.stringify(body) });
+    if (response.ok) return response.json();
+    const error = new Error("Request refused");
+    error.status = response.status;
+    if (response.status === 422) error.fieldErrors = (await response.json()).errors;
+    throw error;
+  }
+
+  function submitApplication(values) {
+    return request("POST", "/host-applications", values);
   }
 
   async function listApplications() {
-    return structuredClone(hosts.filter((host) => host.application_status === "pending"));
+    return (await request("GET", "/host-applications")).applications;
   }
 
   async function decideApplication(id, decision) {
-    if (decision !== "approved" && decision !== "rejected") throw new Error("Unknown decision");
-    const host = hosts.find((item) => item.id === id);
-    if (!host || host.application_status !== "pending") throw new Error("Application is not pending");
-    host.application_status = decision;
-    return structuredClone(host);
+    const action = { approved: "approve", rejected: "reject" }[decision];
+    if (!action) throw new Error("Unknown decision");
+    return request("POST", "/host-applications/" + encodeURIComponent(id) + "/" + action);
   }
 
   function findByUser(userId) {

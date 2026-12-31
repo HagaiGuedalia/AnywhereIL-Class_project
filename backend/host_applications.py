@@ -64,6 +64,15 @@ class HostApplication(BaseModel):
         return list(dict.fromkeys(meals))
 
 
+HOST_COLUMNS = ",".join(["user_id", "application_status", *HostApplication.model_fields])
+
+
+def host_details(row: dict) -> dict:
+    """The saved family details as the screens show them."""
+    return {"id": row["user_id"], "application_status": row["application_status"],
+            **{name: row[name] for name in HostApplication.model_fields}}
+
+
 _MESSAGES = {
     "missing": "שדה חובה",
     "string_too_short": "שדה חובה",
