@@ -2,7 +2,6 @@
 (function () {
   "use strict";
 
-  const API_BASE = "http://localhost:8000";
   const EMAIL_ERROR = "יש להזין כתובת אימייל תקינה";
   const ADD_REFUSALS = {
     404: "אי אפשר להוסיף מארח עדיין. ההזמנה דורשת התחברות אמיתית לאתר, שעוד לא חוברה.",
@@ -18,14 +17,8 @@
 
   // Errors carry the status and any field errors, so a screen can explain them.
   async function request(method, path, body) {
-    const auth = window.AII_AUTH;
-    const isSupabase = auth && auth.source === "supabase";
-    const authHeaders = isSupabase
-      ? (window.AII_AUTH_UI ? window.AII_AUTH_UI.getApiHeaders() : {})
-      : (auth && auth.headers);
-    const headers = Object.assign(body ? { "Content-Type": "application/json" } : {}, authHeaders);
-    const response = await fetch((isSupabase ? "/api" : API_BASE) + path, {
-      method: method, headers: headers, body: body && JSON.stringify(body), redirect: "error"
+    const response = await window.AII_API.request(path, {
+      method: method, headers: body ? { "Content-Type": "application/json" } : {}, body: body && JSON.stringify(body)
     });
     if (response.ok) return response.json();
     const error = new Error("Request refused");

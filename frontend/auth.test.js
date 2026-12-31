@@ -10,6 +10,9 @@ const authScript = fs.readFileSync(path.join(__dirname, "auth.js"), "utf8");
 const layoutScript = fs.readFileSync(path.join(__dirname, "layout.js"), "utf8");
 const hostDataScript = fs.readFileSync(path.join(__dirname, "host-data.js"), "utf8");
 const hostingRequestScript = fs.readFileSync(path.join(__dirname, "hosting-request.js"), "utf8");
+const apiScript = fs.readFileSync(path.join(__dirname, "api.js"), "utf8");
+const homeScript = fs.readFileSync(path.join(__dirname, "home.js"), "utf8");
+const navigation = JSON.parse(fs.readFileSync(path.join(__dirname, "navigation.json"), "utf8"));
 
 function createAuthPage(config, authMethods, options = {}) {
   const elements = {
@@ -37,6 +40,7 @@ function createAuthPage(config, authMethods, options = {}) {
   const window = {
     AII_SUPABASE_CONFIG: config,
     location,
+    addEventListener() {},
     sessionStorage: options.sessionStorage || {
       getItem(key) { return storage.has(key) ? storage.get(key) : null; },
       setItem(key, value) { storage.set(key, value); },
@@ -68,11 +72,13 @@ function createAuthPage(config, authMethods, options = {}) {
       return elements[id] || null;
     },
     querySelectorAll() { return []; },
+    querySelector() { return null; },
     addEventListener(name, callback) {
       documentListeners[name] = callback;
     },
     dispatchEvent(event) {
       events.push(event);
+      if (documentListeners[event.type]) documentListeners[event.type](event);
     }
   };
   const context = {
@@ -89,6 +95,7 @@ function createAuthPage(config, authMethods, options = {}) {
     }
   };
   vm.runInNewContext(authScript, context);
+  vm.runInNewContext(apiScript, context);
   window.AII_AUTH_UI.initialize();
 
   return {
@@ -102,6 +109,7 @@ function createAuthPage(config, authMethods, options = {}) {
     storage,
     authStateListener,
     runScript(script) { vm.runInNewContext(script, context); },
+    initLayout() { return documentListeners.DOMContentLoaded(); },
     async runTimers() {
       while (timers.length) {
         timers.shift()();
@@ -398,6 +406,8 @@ test("verified session reaches host API without exposing the token in auth event
   assert.equal(calls.at(-1).url, "/api/host-profile");
   assert.equal(calls.at(-1).options.headers.Authorization, "Bearer first-token");
   assert.equal(calls.at(-1).options.redirect, "error");
+  assert.throws(() => page.window.AII_API.request("//evil.example/"), /Invalid API path/);
+  assert.throws(() => page.window.AII_API.request("/\\evil.example/"), /Invalid API path/);
   assert.equal(JSON.stringify(page.events).includes("first-token"), false);
 
   page.authStateListener("TOKEN_REFRESHED", { access_token: "new-token", user: { id: "user-1" } });
@@ -413,6 +423,97 @@ test("verified session reaches host API without exposing the token in auth event
   assert.equal(calls.at(-1).url, "http://localhost:8000/host-profile");
   assert.equal(calls.at(-1).options.headers["X-Dev-User-Id"], "dev_host");
   assert.equal(calls.at(-1).options.headers.Authorization, undefined);
+  page.window.AII_AUTH.headers.Authorization = "Bearer must-not-leak";
+  await page.window.AII_API.request("/host-profile", { headers: { Authorization: "Bearer must-not-leak" } });
+  assert.equal(calls.at(-1).options.headers.Authorization, undefined);
+});
+
+test("infrastructure controls and protected requests are restricted to the active admin", async () => {
+  const calls = [];
+  let release;
+  const page = createAuthPage({ url: "url", anonKey: "key" }, {}, {
+    fetch: async (url, options) => {
+      calls.push({ url, options });
+      if (url === "./navigation.json") return { ok: true, json: async () => navigation };
+      if (url === "/auth/me") return { ok: true, json: async () => ({ id: "admin-id", role: "admin" }) };
+      if (url.endsWith("/health")) return { ok: true, json: async () => ({ status: "ok" }) };
+      if (url === "/api/checks/count") return { ok: true, json: async () => ({ count: 7 }) };
+      if (url === "/api/checks" && options.method === "POST") return { ok: false, status: 403, json: async () => ({ secret: "denied-details" }) };
+      if (url === "/api/checks") return new Promise((resolve) => { release = resolve; });
+      throw new Error("Unexpected request");
+    }
+  });
+  const buttons = {};
+  for (const id of ["btn-send-check", "btn-load-checks", "countButton"]) {
+    buttons[id] = { addEventListener(_name, callback) { this.click = callback; } };
+  }
+  Object.assign(page.elements, buttons, {
+    "main-content": { innerHTML: "" }, "infra-output": { textContent: "" },
+    countResult: { textContent: "" }, "infra-name": { value: "test" }, "infra-note": { value: "test" }
+  });
+  page.runScript(homeScript);
+  page.runScript(layoutScript);
+  await page.initLayout();
+  assert.doesNotMatch(page.elements["main-content"].innerHTML, /id="countButton"/);
+  assert.equal(calls.some((call) => call.url.includes("/checks")), false);
+
+  page.authStateListener("SIGNED_IN", { access_token: "admin-token", user: { id: "admin-id" } });
+  await page.runTimers();
+  assert.match(page.elements["main-content"].innerHTML, /id="countButton"/);
+  await buttons.countButton.click();
+  assert.equal(calls.at(-1).url, "/api/checks/count");
+  assert.equal(calls.at(-1).options.headers.Authorization, "Bearer admin-token");
+  assert.equal(calls.at(-1).options.redirect, "error");
+  assert.match(page.elements.countResult.textContent, /7/);
+  page.authStateListener("TOKEN_REFRESHED", { access_token: "new-admin-token", user: { id: "admin-id" } });
+  await page.runTimers();
+  await buttons.countButton.click();
+  assert.equal(calls.at(-1).options.headers.Authorization, "Bearer new-admin-token");
+  await buttons["btn-send-check"].click();
+  assert.equal(calls.at(-1).options.method, "POST");
+  assert.equal(calls.at(-1).options.headers.Authorization, "Bearer new-admin-token");
+  assert.doesNotMatch(page.elements["infra-output"].textContent, /denied-details/);
+  assert.match(page.elements["infra-output"].textContent, /הרשאות/);
+
+  const pending = buttons["btn-load-checks"].click();
+  assert.equal(calls.at(-1).url, "/api/checks");
+  assert.equal(calls.at(-1).options.headers.Authorization, "Bearer new-admin-token");
+  page.authStateListener("SIGNED_OUT", null);
+  assert.doesNotMatch(page.elements["main-content"].innerHTML, /id="countButton"/);
+  release({ ok: true, json: async () => ({ rows: ["private-record"] }) });
+  await pending;
+  assert.doesNotMatch(page.elements["infra-output"].textContent, /private-record/);
+  const count = calls.length;
+  await buttons.countButton.click();
+  assert.equal(calls.length, count);
+});
+
+test("preview admin diagnostics send preview headers and report server refusal", async () => {
+  const calls = [];
+  const page = createAuthPage({ url: "", anonKey: "" }, {}, {
+    fetch: async (url, options) => {
+      calls.push({ url, options });
+      if (url === "./navigation.json") return { ok: true, json: async () => navigation };
+      if (url.endsWith("/health")) return { ok: true, json: async () => ({ status: "ok" }) };
+      return { ok: false, status: 403 };
+    }
+  });
+  const buttons = {};
+  for (const id of ["btn-send-check", "btn-load-checks", "countButton"]) {
+    buttons[id] = { addEventListener(_name, callback) { this.click = callback; } };
+  }
+  Object.assign(page.elements, buttons, {
+    "main-content": { innerHTML: "" }, "infra-output": { textContent: "" }, countResult: { textContent: "" }
+  });
+  page.window.AII_AUTH = { role: "admin", source: "dev-switcher" };
+  page.runScript(homeScript);
+  page.runScript(layoutScript);
+  await page.initLayout();
+  await buttons.countButton.click();
+  assert.equal(calls.at(-1).url, "http://localhost:8000/checks/count");
+  assert.equal(calls.at(-1).options.headers["X-Dev-Role"], "admin");
+  assert.equal(calls.at(-1).options.headers.Authorization, undefined);
+  assert.match(page.elements.countResult.textContent, /הרשאות/);
 });
 
 test("missing token does not use preview headers for a Supabase session", async () => {
@@ -459,13 +560,28 @@ test("hosting form sends the session token only to the same-origin protected end
   assert.equal(calls.at(-1).options.headers.Authorization, "Bearer guest-token");
   assert.equal(calls.at(-1).options.redirect, "error");
   await handlers.ai();
-  assert.equal(calls.at(-1).url, "http://localhost:8000/ai/draft-bio");
-  assert.equal(calls.at(-1).options.headers.Authorization, undefined);
+  assert.equal(calls.at(-1).url, "/api/ai/draft-bio");
+  assert.equal(calls.at(-1).options.headers.Authorization, "Bearer guest-token");
+  assert.equal(calls.at(-1).options.redirect, "error");
   page.authStateListener("SIGNED_OUT", null);
+  const count = calls.length;
+  await handlers.ai();
+  assert.equal(calls.length, count);
+  page.window.AII_AUTH = { source: "dev-switcher", isAuthenticated: true, role: "host", headers: { "X-Dev-Role": "host", "X-Dev-User-Id": "dev_host" } };
+  await handlers.ai();
+  assert.equal(calls.length, count);
+  page.window.AII_AUTH_UI.updateAuthState({ user: { id: "user-1" } }, "guest");
+  await handlers.ai();
+  assert.equal(calls.at(-1).url, "/api/ai/draft-bio");
+  assert.equal(calls.at(-1).options.headers.Authorization, undefined);
   await handlers.submit({ preventDefault() {} });
   assert.equal(calls.at(-1).url, "/api/requests");
   assert.equal(calls.at(-1).options.headers.Authorization, undefined);
-  page.window.AII_AUTH = { source: "dev-switcher", headers: { "X-Dev-Role": "guest", "X-Dev-User-Id": "dev_guest" } };
+  page.window.AII_AUTH = { source: "dev-switcher", isAuthenticated: true, role: "guest", headers: { "X-Dev-Role": "guest", "X-Dev-User-Id": "dev_guest" } };
+  await handlers.ai();
+  assert.equal(calls.at(-1).url, "http://localhost:8000/ai/draft-bio");
+  assert.equal(calls.at(-1).options.headers["X-Dev-User-Id"], "dev_guest");
+  assert.equal(calls.at(-1).options.headers.Authorization, undefined);
   await handlers.submit({ preventDefault() {} });
   assert.equal(calls.at(-1).url, "http://localhost:8000/requests");
   assert.equal(calls.at(-1).options.headers["X-Dev-User-Id"], "dev_guest");
