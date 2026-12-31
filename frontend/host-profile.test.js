@@ -14,39 +14,55 @@ require("./host-profile.js");
 const data = window.AII_HOST_DATA;
 const { renderProfile } = window.AII_HOST_PROFILE;
 
-test("the demo host gets an approved profile, and other users get none", async () => {
-  assert.equal((await data.getMyProfile("dev_host"))?.application_status, "approved");
-  assert.equal(await data.getMyProfile("dev_guest"), null);
-  assert.equal(await data.getMyProfile(null), null);
+const PROFILE = {
+  id: "a", application_status: "approved", full_name: "משפחת לוי", phone: "0501234567", city: "אילת", neighborhood: null,
+  address: "רחוב הדוגמה 9", capacity: 7, allowed_meals: ["seuda_shlishit"], kashrut_level: "any", sleeping: false, about_family: null
+};
+
+// Answers every request with the given reply and records what was sent.
+function mockServer(t, reply) {
+  const calls = [];
+  const original = global.fetch;
+  t.after(() => { global.fetch = original; delete window.AII_AUTH; });
+  window.AII_AUTH = { headers: { "X-Dev-Role": "host", "X-Dev-User-Id": "dev_host" } };
+  global.fetch = async (url, options) => {
+    calls.push([options.method, url, options.headers["X-Dev-User-Id"], options.body && JSON.parse(options.body)]);
+    return { ok: reply.status < 300, status: reply.status, json: async () => reply.body };
+  };
+  return calls;
+}
+
+test("the profile of the signed-in host is read from the server", async (t) => {
+  const calls = mockServer(t, { status: 200, body: PROFILE });
+  assert.deepEqual(await data.getMyProfile(), PROFILE);
+  assert.deepEqual(calls, [["GET", "http://localhost:8000/host-profile", "dev_host", undefined]]);
 });
 
-test("the demo profile has exactly the fields of the form and passes its validation", async () => {
-  const { id, user_id, application_status, ...details } = await data.getMyProfile("dev_host");
-  assert.deepEqual(Object.keys(details).sort(), [...window.AII_HOST_FORM.fieldNames].sort());
-  assert.deepEqual(window.AII_HOST_FORM.validate(details), {});
+test("a user without an approved profile gets none, and other failures are errors", async (t) => {
+  mockServer(t, { status: 404, body: {} });
+  assert.equal(await data.getMyProfile(), null);
+  mockServer(t, { status: 503, body: {} });
+  await assert.rejects(() => data.getMyProfile());
 });
 
-test("saving updates details, capacity and preferences", async () => {
-  const profile = await data.getMyProfile("dev_host");
-  const changes = { ...profile, city: "אילת", address: "רחוב הדוגמה 9", about_family: null, capacity: 7, allowed_meals: ["seuda_shlishit"], kashrut_level: "any", sleeping: false };
-  await data.saveMyProfile("dev_host", changes);
-  assert.deepEqual(await data.getMyProfile("dev_host"), changes);
+test("only the form fields are sent when the profile is saved", async (t) => {
+  const calls = mockServer(t, { status: 200, body: PROFILE });
+  const { id, application_status, ...details } = PROFILE;
+  await data.saveMyProfile(PROFILE);
+  assert.deepEqual(calls, [["PUT", "http://localhost:8000/host-profile", "dev_host", details]]);
 });
 
-test("a host cannot change the approval status or the owner of the profile", async () => {
-  const before = await data.getMyProfile("dev_host");
-  await data.saveMyProfile("dev_host", { ...before, application_status: "suspended", id: "other", user_id: "dev_admin" });
-  assert.deepEqual(await data.getMyProfile("dev_host"), before);
-});
-
-test("saving for a user without a profile is refused", async () => {
-  const profile = await data.getMyProfile("dev_host");
-  await assert.rejects(() => data.saveMyProfile("dev_guest", profile));
-  await assert.rejects(() => data.saveMyProfile(null, profile));
+test("a refused save is an error with the messages of the fields", async (t) => {
+  mockServer(t, { status: 422, body: { errors: { city: "יש לבחור עיר או יישוב מהרשימה" } } });
+  await assert.rejects(() => data.saveMyProfile(PROFILE), (error) => {
+    assert.deepEqual(error.fieldErrors, { city: "יש לבחור עיר או יישוב מהרשימה" });
+    assert.equal(error.userMessage, "יש לתקן את השדות המסומנים.");
+    return true;
+  });
 });
 
 test("the form opens with the saved details", async () => {
-  const html = renderProfile(await data.getMyProfile("dev_host"));
+  const html = renderProfile(PROFILE);
   assert.match(html, /<form/);
   assert.match(html, /name="city"[^>]*value="אילת"/);
   assert.match(html, /name="address"[^>]*value="רחוב הדוגמה 9"/);
@@ -56,15 +72,15 @@ test("the form opens with the saved details", async () => {
 });
 
 test("without an approved profile there is an explanation and no form", async () => {
-  const profile = await data.getMyProfile("dev_host");
-  for (const value of [null, { ...profile, application_status: "pending" }, { ...profile, application_status: "rejected" }]) {
+  for (const value of [null, { ...PROFILE, application_status: "pending" }, { ...PROFILE, application_status: "rejected" }]) {
     const html = renderProfile(value);
     assert.match(html, /אחרי אישור הבקשה/);
     assert.doesNotMatch(html, /<form/);
   }
 });
 
-test("the profile screen is connected to its route and loaded by the page", () => {
+test("the profile screen is connected to its route, loaded by the page and is no longer a demo", () => {
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "host-profile.js"), "utf8"), /DEMO_NOTICE/);
   assert.equal(typeof (window.AII_SCREENS || {})["host-profile"], "function");
   assert.match(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), /src="\.\/host-profile\.js"/);
 });
