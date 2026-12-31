@@ -43,5 +43,5 @@ Without database settings the `/checks` endpoints are unavailable. For an approv
 
 - The [frontend shell](frontend/index.html) uses [shared styles](frontend/styles.css), [role menus](frontend/navigation.json), [layout and navigation](frontend/layout.js) and [home components](frontend/home.js). Reuse these in new screens.
 - The [backend](backend/main.py) runs Python 3.13 in Docker. [Python dependencies](backend/requirements.txt) are installed during the image build.
-- Run backend tests with `docker compose run --rm --no-deps backend python -m unittest discover -v`. Run frontend checks with `python -m unittest discover -s frontend -v` if Python 3 is installed locally. The isolated database tests use Node.js and npm as described in the database guide.
+- Run backend tests with `docker compose run --rm --no-deps backend python -m unittest discover -v`. Run frontend checks with `python -m unittest discover -s frontend -v` if Python 3 is installed locally. Run the JavaScript tests with `docker run --rm -v ./frontend:/app -w /app node:24-alpine node --test`. CI runs all three. The isolated database tests use Node.js and npm as described in the database guide.
 - Follow the [team work plan](TEAM_WORK_PLAN.md). Create one branch per task, include `AB#<TaskID>` in commits and `Fixes AB#<TaskID>` in the PR, and request the assigned review before merge.
