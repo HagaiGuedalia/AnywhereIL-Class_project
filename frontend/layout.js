@@ -5,6 +5,7 @@
   const ROLE_STORAGE_KEY = "aii_preview_role";
   const DEV_USER_IDS = {
     visitor: null,
+    applicant: "dev_applicant",
     guest: "dev_guest",
     host: "dev_host",
     admin: "dev_admin"

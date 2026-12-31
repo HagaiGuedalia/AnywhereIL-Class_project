@@ -170,8 +170,10 @@
       status.textContent = "שומר…";
       try {
         await save(values, status);
-      } catch (_) {
-        status.textContent = "השמירה נכשלה. הפרטים נשארו בטופס, אפשר לנסות שוב.";
+      } catch (error) {
+        // A save function can explain a refusal and mark fields the server rejected.
+        if (error.fieldErrors) showErrors(formElement, error.fieldErrors);
+        status.textContent = error.userMessage || "השמירה נכשלה. הפרטים נשארו בטופס, אפשר לנסות שוב.";
       } finally {
         button.disabled = false;
       }

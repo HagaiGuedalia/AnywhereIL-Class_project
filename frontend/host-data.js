@@ -1,4 +1,4 @@
-// Demo data for the host screens. Kept in memory only, until the API (AB#271, AB#273, AB#276, AB#278) replaces it.
+// Demo data for the host screens. Kept in memory only, until the API (AB#273, AB#276, AB#278) replaces it.
 (function () {
   "use strict";
 
@@ -33,6 +33,7 @@
     return structuredClone(Object.fromEntries(window.AII_HOST_FORM.fieldNames.map((name) => [name, values[name]])));
   }
 
+  // Demo applications for the admin screen. The real form is saved by host-apply.js (AB#271).
   async function submitApplication(values) {
     const host = Object.assign(formDetails(values), {
       id: "demo-" + nextId++,
