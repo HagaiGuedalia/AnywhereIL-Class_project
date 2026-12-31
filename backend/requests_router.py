@@ -7,7 +7,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from auth import CurrentUser, get_current_user, require_role
+from auth import CurrentUser, dev_requested, get_current_user, require_role
 from localities import LOCALITIES
 
 # Aligned with database/002_hosts.sql and database/003_requests.sql (AB#179)
@@ -251,7 +251,22 @@ def create_requests_router(get_supabase_dep: Callable) -> APIRouter:
     ):
         if user.role not in ("guest", "host"):
             raise HTTPException(status_code=403, detail="Permission denied")
+        if user.role == "host" and not dev_requested():
+            # Candidate eligibility and hiding are not yet enforced in production.
+            raise HTTPException(status_code=503, detail="Host request discovery unavailable")
         try:
+            host_city = None
+            if user.role == "host":
+                profiles = (
+                    supabase.table("host_profiles").select("city")
+                    .eq("user_id", str(user.id)).eq("application_status", "approved")
+                    .execute().data
+                )
+                if len(profiles) != 1 or not profiles[0].get("city"):
+                    raise HTTPException(status_code=403, detail="Permission denied")
+                host_city = profiles[0]["city"]
+                if city and city.strip() != host_city:
+                    return {"requests": [], "count": 0}
             query = (
                 supabase.table("requests")
                 .select("*")
@@ -261,8 +276,8 @@ def create_requests_router(get_supabase_dep: Callable) -> APIRouter:
             if user.role == "guest":
                 query = query.eq("guest_id", str(user.id))
             elif user.role == "host":
-                query = query.eq("status", "open")
-            if city and city.strip():
+                query = query.eq("status", "open").contains("cities", [host_city])
+            if user.role == "guest" and city and city.strip():
                 query = query.contains("cities", [city.strip()])
             res = query.execute()
             rows = res.data or []
@@ -278,7 +293,7 @@ def create_requests_router(get_supabase_dep: Callable) -> APIRouter:
             )
 
     @router.post("/ai/draft-bio")
-    def draft_guest_bio(payload: AiBioDraftRequest):
+    def draft_guest_bio(payload: AiBioDraftRequest, user: CurrentUser = Depends(require_role("guest"))):
         ai_text = try_gemini_bio_draft(payload)
         if ai_text:
             return {"draft": ai_text, "source": "gemini"}

@@ -2,12 +2,15 @@ import unittest
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from auth import USERS, get_current_user
 from main import app
 
 
 class CountTests(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
+        app.dependency_overrides[get_current_user] = lambda: USERS["dev_admin"]
+        self.addCleanup(app.dependency_overrides.clear)
         self.db = self.enterContext(patch("main.get_supabase")).return_value
         self.query = self.db.table.return_value.select.return_value
 

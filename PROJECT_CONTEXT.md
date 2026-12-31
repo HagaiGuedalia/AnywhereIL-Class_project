@@ -27,7 +27,7 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 
 ## Current state
 
-- Working: backend health check, writing and reading `infra_checks` records, and counting them (the "ספור רשומות" button, with unit tests in `backend/test_count.py`).
+- Working: backend health check. `infra_checks` read, write and count endpoints now require an administrator; the current general identity resolver cannot authorize them against Supabase.
 - The five database migrations are on main. Shared deployment is a separate step.
 - AB#293 adds migration 007 for host lifecycle, historical administrator attribution and booking integrity, an isolated persistent development preview, and opt-in host-admin routes using Supabase token verification. It has not been applied to shared Supabase; the routes need verification against an approved isolated Auth environment before use. General application login remains future work.
 - AB#287 adds validated infrastructure endpoints, safe request logs and [isolated local identity dependencies](backend/DEVELOPMENT.md). Preview identities cannot access Supabase. Google sign-in remains planned.
@@ -62,3 +62,4 @@ Links: [GitHub](https://github.com/HagaiGuedalia/AnywhereIL-Class_project) · [A
 - AB#285 (story 179, pending deployment) · Enforce matching and completed-stay feedback in database/004_matching.sql.
 - AB#286 (story 179, pending deployment) · Unify support tickets and document the ER model in database/005_support.sql.
 - AB#266 / AB#267 / AB#268 (stories #194, #195) · Added hosting request submission API (`POST/GET /requests` with `backend/auth.py` guards), AI bio helper (`POST /ai/draft-bio` with fallback), and guest request form with meals/sleeping and host preview card.
+- AB#299 (story 182, in review) · Restricted infrastructure diagnostics and AI drafting by role; host request discovery remains disabled outside isolated preview until matching and hiding rules are enforced. See the endpoint inventory in `backend/DEVELOPMENT.md`.

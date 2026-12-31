@@ -6,6 +6,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 import main
+from auth import USERS, get_current_user
 from localities import LOCALITIES
 
 LOCAL_PREVIEW = {"APP_ENV": "local", "DEV_AUTH_MODE": "true"}
@@ -74,13 +75,18 @@ class FakeTable:
 
 
 class FakeSupabase:
-    def __init__(self, storage=None, fail_on=None):
+    def __init__(self, storage=None, fail_on=None, profiles=None):
         self.storage = storage if storage is not None else []
         self.fail_on = fail_on
+        self.profiles = profiles if profiles is not None else [{
+            "user_id": "00000000-0000-4000-8000-000000000002",
+            "application_status": "approved",
+            "city": "ירושלים",
+        }]
 
     def table(self, name):
-        assert name == "requests"
-        return FakeTable(self.storage, fail_on=self.fail_on)
+        assert name in ("requests", "host_profiles")
+        return FakeTable(self.storage if name == "requests" else self.profiles, fail_on=self.fail_on)
 
 
 class HostingRequestApiTests(unittest.TestCase):
@@ -166,6 +172,7 @@ class HostingRequestApiTests(unittest.TestCase):
         self.assertEqual(list_res.json()["requests"][0]["sleeping_label"], "נדרש מקום לינה")
 
     def test_official_city_request_is_accepted_and_matchable(self):
+        self.fake_db.profiles[0]["city"] = "חיפה"
         self.assertIn("חיפה", LOCALITIES)
         response = self.client.post(
             "/requests",
@@ -177,6 +184,37 @@ class HostingRequestApiTests(unittest.TestCase):
         matched = self.client.get("/requests?city=חיפה", headers=dev_headers("host"))
         self.assertEqual(matched.status_code, 200)
         self.assertEqual(matched.json()["count"], 1)
+
+    def test_host_can_only_read_open_requests_in_approved_profile_city(self):
+        self.storage.extend([
+            {"id": "1", "cities": ["ירושלים"], "status": "open", "notes": "local"},
+            {"id": "2", "cities": ["חיפה"], "status": "open", "notes": "private"},
+            {"id": "3", "cities": ["ירושלים"], "status": "accepted", "notes": "private"},
+        ])
+        response = self.client.get("/requests", headers=dev_headers("host"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([r["id"] for r in response.json()["requests"]], ["1"])
+        response = self.client.get("/requests?city=חיפה", headers=dev_headers("host"))
+        self.assertEqual(response.json(), {"requests": [], "count": 0})
+        for profiles in ([], [{"user_id": self.fake_db.profiles[0]["user_id"],
+                               "city": "ירושלים", "application_status": "suspended"}]):
+            self.fake_db.profiles = profiles
+            self.assertEqual(self.client.get("/requests", headers=dev_headers("host")).status_code, 403)
+
+    def test_host_discovery_fails_closed_outside_preview(self):
+        main.app.dependency_overrides[get_current_user] = lambda: USERS["dev_host"]
+        with patch.dict(os.environ, {}, clear=True), patch.object(self.fake_db, "table") as table:
+            response = self.client.get("/requests")
+        self.assertEqual(response.status_code, 503)
+        table.assert_not_called()
+
+    def test_guest_sees_only_own_requests(self):
+        self.storage.extend([
+            {"id": "1", "guest_id": str(USERS["dev_guest"].id), "cities": ["ירושלים"]},
+            {"id": "2", "guest_id": str(USERS["dev_host"].id), "cities": ["ירושלים"]},
+        ])
+        response = self.client.get("/requests", headers=dev_headers("guest"))
+        self.assertEqual([r["id"] for r in response.json()["requests"]], ["1"])
 
     def test_validation_rejects_past_date_empty_needs_invalid_kashrut_and_extra_fields(self):
         past_date = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
@@ -247,6 +285,7 @@ class HostingRequestApiTests(unittest.TestCase):
                 "sleeping": True,
                 "allergies_notes": "צמחוני",
             },
+            headers=dev_headers("guest"),
         )
         self.assertEqual(res.status_code, 200)
         body = res.json()
@@ -254,6 +293,11 @@ class HostingRequestApiTests(unittest.TestCase):
         self.assertIn("יוסי", body["draft"])
         self.assertIn("ירושלים", body["draft"])
         self.assertIn("מקום לינה", body["draft"])
+
+    def test_ai_draft_requires_guest(self):
+        self.assertEqual(self.client.post("/ai/draft-bio", json={}).status_code, 401)
+        for role in ("host", "admin", "applicant"):
+            self.assertEqual(self.client.post("/ai/draft-bio", json={}, headers=dev_headers(role)).status_code, 403)
 
 
 if __name__ == "__main__":
