@@ -1,6 +1,6 @@
 # Supabase data model · AB#179
 
-Review and apply 001 through 005 and 007 in numeric order, once each, on a fresh Supabase schema with Auth provisioned. Migration 006 remains reserved. Each file is transactional. Stop on failure. Before upgrading an existing schema, resolve duplicate accepted or completed requests for the same guest and date; migration 007 rejects such data rather than choosing a booking to discard. Do not apply the archived guest migration alongside 001. Hagai controls shared installations after review. The existing infra_checks table is independent.
+Review and apply 001 through 005, 007 and 008 in numeric order, once each, on a fresh Supabase schema with Auth provisioned. Migration 006 remains reserved. Each file is transactional. Stop on failure. Before upgrading an existing schema, resolve duplicate accepted or completed requests for the same guest and date; migration 007 rejects such data rather than choosing a booking to discard. Do not apply the archived guest migration alongside 001. Hagai controls shared installations after review. The existing infra_checks table is independent.
 
 ## Reproduce the acceptance checks
 
@@ -59,7 +59,7 @@ erDiagram
 ## API contract
 
 - Supabase Auth owns identity. One role per UUID. Guest registration provisions the role before the profile. Host applicants start with an Auth identity and a pending profile only. Application states are pending, approved, rejected and suspended.
-- Admins issue invitations. Store only the SHA-256 digest of a random opaque token. Redeem by updating used_by for an unused digest and checking one returned row. The database timestamps use and rejects expired or repeated redemption.
+- Admins issue invitations. Store only the SHA-256 digest of a random opaque token. Redeem with the service-role-only `redeem_host_invitation` (migration 008). It saves a pending profile and marks the link used in one transaction, and returns saved, unknown, used or expired. Approval stays a separate admin decision.
 - Group related dates using the same request_group_id. Use one request per date. Meals use friday_dinner, saturday_lunch and seuda_shlishit. Kashrut increases from any to kosher to mehadrin.
 - Matches are candidate pairs. Filter hidden pairs, preferences and capacity in the backend. Serialize capacity checks per host before accepting. Set host_id and accepted together. Cancellation clears host_id. Completion retains the match and locks participants. Each participant may leave one rating.
 - Authenticated clients can read active institutions, their role and profiles, their requests as participants, their own hidden rows, candidate host matches, authored feedback and owned tickets. Anonymous clients have no table access. Invitations are server-only. Public tickets use contact_email instead of user_id.
