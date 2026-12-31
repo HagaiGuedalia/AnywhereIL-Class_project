@@ -9,6 +9,7 @@ SET ROLE postgres;
 \i /project-db/004_matching.sql
 \i /project-db/005_support.sql
 \i /project-db/007_host_integrity.sql
+\i /project-db/008_redeem_invitation.sql
 RESET ROLE;
 \i /project-db/local/seed.sql
 INSERT INTO preview.installation VALUES (true);

@@ -33,6 +33,7 @@ def main():
         for file in sorted(DB.glob("00[1-5]_*.sql")):
             db.sql(file.read_text(encoding="utf-8"))
         db.sql((DB / "007_host_integrity.sql").read_text(encoding="utf-8"))
+        db.sql((DB / "008_redeem_invitation.sql").read_text(encoding="utf-8"))
         db.sql("CREATE SCHEMA preview; CREATE TABLE preview.installation (ready boolean NOT NULL)")
         db.sql((DB / "local" / "seed.sql").read_text(encoding="utf-8"))
 
