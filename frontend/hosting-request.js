@@ -21,6 +21,9 @@
 
   function getAuthHeaders() {
     const base = { "Content-Type": "application/json" };
+    if (window.AII_AUTH && window.AII_AUTH.source === "supabase") {
+      return Object.assign(base, window.AII_AUTH_UI ? window.AII_AUTH_UI.getApiHeaders() : {});
+    }
     if (window.AII_AUTH && window.AII_AUTH.headers) {
       return Object.assign(base, window.AII_AUTH.headers);
     }
@@ -249,7 +252,7 @@
         try {
           const res = await fetch(API_BASE + "/ai/draft-bio", {
             method: "POST",
-            headers: getAuthHeaders(),
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               guest_name: state.guest_name,
               guest_type: state.guest_type,
@@ -299,9 +302,11 @@
         if (submitBtn) submitBtn.disabled = true;
 
         try {
-          const res = await fetch(API_BASE + "/requests", {
+          const isSupabase = window.AII_AUTH && window.AII_AUTH.source === "supabase";
+          const res = await fetch((isSupabase ? "/api" : API_BASE) + "/requests", {
             method: "POST",
             headers: getAuthHeaders(),
+            redirect: "error",
             body: JSON.stringify(state.apiPayload)
           });
           const data = await res.json();

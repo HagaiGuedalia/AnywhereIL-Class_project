@@ -18,8 +18,15 @@
 
   // Errors carry the status and any field errors, so a screen can explain them.
   async function request(method, path, body) {
-    const headers = Object.assign(body ? { "Content-Type": "application/json" } : {}, window.AII_AUTH && window.AII_AUTH.headers);
-    const response = await fetch(API_BASE + path, { method: method, headers: headers, body: body && JSON.stringify(body) });
+    const auth = window.AII_AUTH;
+    const isSupabase = auth && auth.source === "supabase";
+    const authHeaders = isSupabase
+      ? (window.AII_AUTH_UI ? window.AII_AUTH_UI.getApiHeaders() : {})
+      : (auth && auth.headers);
+    const headers = Object.assign(body ? { "Content-Type": "application/json" } : {}, authHeaders);
+    const response = await fetch((isSupabase ? "/api" : API_BASE) + path, {
+      method: method, headers: headers, body: body && JSON.stringify(body), redirect: "error"
+    });
     if (response.ok) return response.json();
     const error = new Error("Request refused");
     error.status = response.status;
