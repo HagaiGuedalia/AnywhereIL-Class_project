@@ -83,7 +83,8 @@
   }
 
   function getRouteFromHash() {
-    const raw = (window.location.hash || "#home").replace(/^#\/?/, "").trim();
+    // Anything after "?" belongs to the screen, such as an invitation token.
+    const raw = (window.location.hash || "#home").replace(/^#\/?/, "").split("?")[0].trim();
     return raw || "home";
   }
 

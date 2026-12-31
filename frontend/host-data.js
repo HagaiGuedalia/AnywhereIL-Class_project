@@ -1,4 +1,4 @@
-// Reads and saves the data of the host screens through the API (AB#271, AB#273, AB#276, AB#278).
+// Reads and saves the data of the host screens through the API (AB#271, AB#273, AB#276, AB#278, AB#280).
 (function () {
   "use strict";
 
@@ -32,6 +32,23 @@
 
   function submitApplication(values) {
     return request("POST", "/host-applications", values);
+  }
+
+  async function checkInvitation(token) {
+    return (await request("POST", "/host-invitations/check", { token: token })).status;
+  }
+
+  function redeemInvitation(token, values) {
+    return request("POST", "/host-invitations/redeem", { token: token, application: values });
+  }
+
+  // The answer holds the token. The server cannot show it again.
+  function createInvitation() {
+    return request("POST", "/host-invitations");
+  }
+
+  async function listInvitations() {
+    return (await request("GET", "/host-invitations")).invitations;
   }
 
   async function listApplications() {
@@ -80,6 +97,10 @@
 
   window.AII_HOST_DATA = {
     submitApplication: submitApplication,
+    checkInvitation: checkInvitation,
+    redeemInvitation: redeemInvitation,
+    createInvitation: createInvitation,
+    listInvitations: listInvitations,
     listApplications: listApplications,
     decideApplication: decideApplication,
     getMyProfile: getMyProfile,

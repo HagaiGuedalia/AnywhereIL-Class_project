@@ -357,6 +357,10 @@ select:focus-visible {
   margin-bottom: 12px;
 }
 
+.form-row[hidden] {
+  display: none;
+}
+
 .form-row input {
   flex: 1 1 180px;
   min-width: 0;
@@ -962,7 +966,8 @@ textarea:focus-visible {
   overflow-wrap: anywhere;
 }
 
-#host-manager .form-row label {
+#host-manager .form-row label,
+#host-invitations .form-row label {
   width: 100%;
   font-weight: 700;
 }

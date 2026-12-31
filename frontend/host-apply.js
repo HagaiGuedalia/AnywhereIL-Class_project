@@ -10,18 +10,28 @@
     503: "השמירה לא זמינה כרגע. הפרטים נשארו בטופס, אפשר לנסות שוב מאוחר יותר."
   };
 
-  async function submitApplication(values) {
+  const LINK_GONE = "הקישור כבר לא תקף. אפשר להגיש בקשה רגילה דרך התפריט.";
+  const LINK_PROBLEMS = {
+    used: "כבר השתמשו בקישור הזה. כל קישור מתאים למשפחה אחת.",
+    expired: "פג תוקף הקישור. אפשר לבקש מהצוות קישור חדש.",
+    unknown: "הקישור לא תקין. כדאי לבדוק שהעתקתם את כולו."
+  };
+
+  async function submitApplication(values, token) {
     try {
-      await window.AII_HOST_DATA.submitApplication(values);
+      if (token) await window.AII_HOST_DATA.redeemInvitation(token, values);
+      else await window.AII_HOST_DATA.submitApplication(values);
     } catch (error) {
-      error.userMessage = REFUSALS[error.status] || error.userMessage;
+      if (token && (error.status === 404 || error.status === 410)) error.userMessage = LINK_GONE;
+      else error.userMessage = REFUSALS[error.status] || error.userMessage;
       throw error;
     }
   }
 
-  function mountHostApply(root) {
+  function mountForm(root, token) {
     root.innerHTML =
       '<article class="card"><h1>הצטרפות כמשפחה מארחת</h1>' +
+      (token ? "<p>הוזמנתם להצטרף אלינו כמשפחה מארחת!</p>" : "") +
       "<p>ספרו לנו על המשפחה ועל האירוח. הצוות יבדוק את הבקשה לפני שתוכלו לארח.</p>" +
       '<form id="host-apply-form" novalidate>' +
       form.renderFields() +
@@ -29,13 +39,38 @@
       '<p role="status" class="form-status"></p></form></article>';
 
     form.bindForm(root.querySelector("form"), async function (values) {
-      await submitApplication(values);
+      await submitApplication(values, token);
       root.innerHTML =
         '<article class="card"><h1 tabindex="-1">הבקשה התקבלה</h1>' +
         "<p>תודה! הצוות יבדוק את הבקשה. עד לאישור אי אפשר לארח.</p>" +
         '<a class="btn btn-secondary" href="#home">חזרה לדף הבית</a></article>';
       root.querySelector("h1").focus();
     });
+  }
+
+  function showLinkProblem(root, message, action) {
+    root.innerHTML = '<article class="card"><h1>הזמנה לארח</h1><p role="status">' + message + "</p>" + action + "</article>";
+  }
+
+  // An invitation link is #host-apply?invite=<token> (AB#281).
+  async function mountHostApply(root) {
+    const query = window.location.hash.split("?")[1];
+    const token = new URLSearchParams(query).get("invite");
+    if (!token) return mountForm(root);
+    showLinkProblem(root, "בודק את הקישור…", "");
+    let status;
+    try {
+      status = await window.AII_HOST_DATA.checkInvitation(token);
+    } catch (_) {
+      showLinkProblem(root, "לא ניתן לבדוק את הקישור כרגע.", '<button type="button" class="btn btn-secondary">ניסיון נוסף</button>');
+      root.querySelector("button").addEventListener("click", () => mountHostApply(root));
+      return;
+    }
+    if (status === "valid") mountForm(root, token);
+    else {
+      showLinkProblem(root, LINK_PROBLEMS[status] || LINK_PROBLEMS.unknown,
+        '<a class="btn btn-secondary" href="#host-apply">הגשת בקשה רגילה</a>');
+    }
   }
 
   window.AII_SCREENS = window.AII_SCREENS || {};
