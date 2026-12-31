@@ -47,6 +47,15 @@ jobs:
       - name: Run frontend tests
         run: python3 -m unittest discover -s frontend -v
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Run JavaScript tests
+        working-directory: frontend
+        run: node --test
+
       - name: Show logs on failure
         if: failure()
         run: docker compose logs --no-color
