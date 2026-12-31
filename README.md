@@ -37,7 +37,7 @@ The database owner manages schema changes. See [database documentation](database
 
 For an isolated persistent development database and synthetic identities, see [the local preview instructions](backend/DEVELOPMENT.md#persistent-isolated-preview). It is separate from the shared Supabase project and the standard Compose stack.
 
-Without database settings the `/checks` endpoints are unavailable. For an approved database, configure both Supabase values and run `docker compose up -d --force-recreate backend`. On the home page, refresh the latest 20 records with **רענן רשומות** or select **ספור רשומות** to count all rows. Use only synthetic data for authorized writes. For PostgreSQL error 42501, ask the owner to verify grants while keeping RLS enabled.
+The `/checks` endpoints require an authenticated administrator and a configured database. The current general identity resolver only supports isolated preview identities, which cannot use Supabase, so these diagnostics are unavailable until verified identity is integrated. The home-page diagnostic controls do not yet supply verified credentials. Use only synthetic data for authorized writes.
 
 ## Team development
 

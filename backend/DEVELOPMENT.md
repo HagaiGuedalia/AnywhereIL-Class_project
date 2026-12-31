@@ -9,7 +9,7 @@ APP_ENV=local
 DEV_AUTH_MODE=true
 ```
 
-Start with `docker compose up --build`. Recreate the backend after changing the environment. Authentication is disabled by default. Both flags are required and any nonempty SUPABASE_ setting disables preview identities. Remove those settings entirely for preview. In this mode /checks has no database connection. The regular infrastructure demo works separately with the preview flag off, no development headers and server-only credentials. Never copy credentials into a test fixture.
+Start with `docker compose up --build`. Recreate the backend after changing the environment. Authentication is disabled by default. Both flags are required and any nonempty SUPABASE_ setting disables preview identities. Remove those settings entirely for preview. Preview identities cannot use /checks; verified administrator identity is needed before the infrastructure demo can use a configured database. Never copy credentials into a test fixture.
 
 Select a role at http://localhost:3000. The layout already supplies both headers. Run this in the page console after choosing a role.
 
@@ -76,4 +76,23 @@ Use Depends(get_current_user) for any signed-in identity or require_role("guest"
 
 Run `docker compose run --rm --no-deps backend python -m unittest discover -v`. See test_server.py for role guards on a test-only router. Test every endpoint with missing headers, the wrong role and its allowed identity. The suite mocks Supabase and does not require credentials.
 
-GET /health verifies server liveness only. GET /checks and GET /checks/count read the infrastructure demo. POST /checks requires a nonblank member_name (120 characters maximum) and accepts a nonblank note (1000 maximum). Invalid requests return 422. Missing database configuration returns 503. Logs contain UTC timestamp, method, route template and status. Do not include user data in HTTPException messages or log provider errors.
+GET /health verifies server liveness only. GET /checks and GET /checks/count read the infrastructure demo; POST /checks writes it. All three require an administrator and reject preview headers. They remain unavailable with the current general identity resolver until verified identity is integrated. Logs contain UTC timestamp, method, route template and status. Do not include user data in HTTPException messages or log provider errors.
+
+## Endpoint authorization inventory
+
+| Routes | Access |
+| --- | --- |
+| `GET /health` | Public liveness |
+| `GET /auth/me` | Signed-in identity |
+| `GET, POST /checks`, `GET /checks/count` | Administrator; preview headers rejected |
+| `POST /requests`, `POST /ai/draft-bio` | Guest |
+| `GET /requests` | Guest's own requests; host discovery is disabled outside isolated preview |
+| `POST /host-applications`, `POST /host-invitations/redeem` | Signed-in applicant without a role |
+| `GET /host-applications/mine` | Applicant or host, own status |
+| `GET /host-applications`, `GET /host-applications/pending-count`, `POST /host-applications/{id}/approve`, `POST /host-applications/{id}/reject` | Administrator |
+| `GET, PUT /host-profile` | Host's own approved profile |
+| `GET /hosts`, `PUT /hosts/{id}`, `GET, POST /host-invitations` | Administrator |
+| `POST /host-invitations/check` | Public, requires invitation token |
+| `POST /admin/hosts`, `POST /admin/hosts/{id}/{approve,suspend,restore}` | Opt-in verified administrator, separate resolver |
+
+Preview host discovery is limited to open requests in the approved host's city. It is not a production matching policy: capacity, preferences and hidden requests are not enforced. Keep production host discovery disabled until those rules and their authorization tests are implemented. The general resolver on main does not verify production identities; integrating verified identity does not by itself make these routes production-ready.

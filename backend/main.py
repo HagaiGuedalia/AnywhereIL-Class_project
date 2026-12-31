@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from supabase import Client, create_client
 
 from api_logging import configure_logging, invalid_input, log_request
-from auth import CurrentUser, dev_requested, get_current_user
+from auth import CurrentUser, dev_requested, get_current_user, require_role
 from host_admin import create_host_admin_router
 from host_applications_router import create_host_applications_router
 from host_invitations_router import create_host_invitations_router
@@ -62,7 +62,10 @@ def reject_preview_headers(request: Request):
         raise HTTPException(status_code=403, detail="Preview identities cannot use the database")
 
 
-checks = APIRouter(prefix="/checks", dependencies=[Depends(reject_preview_headers)])
+checks = APIRouter(
+    prefix="/checks",
+    dependencies=[Depends(reject_preview_headers), Depends(require_role("admin"))],
+)
 
 
 @checks.get("")

@@ -5,7 +5,7 @@ from unittest.mock import patch
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from auth import require_role
+from auth import USERS, get_current_user, require_role
 from main import app
 
 LOCAL = {"APP_ENV": "local", "DEV_AUTH_MODE": "true"}
@@ -68,7 +68,7 @@ class IdentityTests(unittest.TestCase):
                 with patch.dict(os.environ, extra):
                     response = self.api.post("/checks", headers=headers("admin"), json={"member_name": "Test"})
                     self.assertEqual(response.status_code, 403)
-                    self.assertEqual(self.api.get("/checks/count").status_code, 503)
+                    self.assertEqual(self.api.get("/checks/count").status_code, 401)
             connect.assert_not_called()
 
     def test_preview_headers_cannot_access_configured_checks(self):
@@ -88,6 +88,20 @@ class IdentityTests(unittest.TestCase):
 class ServerTests(unittest.TestCase):
     def setUp(self):
         self.api = client()
+        app.dependency_overrides[get_current_user] = lambda: USERS["dev_admin"]
+        self.addCleanup(app.dependency_overrides.clear)
+
+    def test_checks_require_admin_before_accessing_database(self):
+        app.dependency_overrides.clear()
+        with patch("main.get_supabase") as db:
+            for path, method in (("/checks", self.api.get), ("/checks/count", self.api.get),
+                                 ("/checks", self.api.post)):
+                kwargs = {"json": {"member_name": "Test"}} if method == self.api.post else {}
+                self.assertEqual(method(path, **kwargs).status_code, 401)
+                app.dependency_overrides[get_current_user] = lambda: USERS["dev_guest"]
+                self.assertEqual(method(path, **kwargs).status_code, 403)
+                app.dependency_overrides.clear()
+            db.assert_not_called()
 
     def test_health_and_database_routes(self):
         self.assertEqual(self.api.get("/health").json()["status"], "ok")
